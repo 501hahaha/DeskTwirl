@@ -10,7 +10,13 @@
 
 把文件或文件夹拖过屏幕边缘，在另一台电脑的桌面或资源管理器里松手，文件就会复制到目标位置。松手前可以拖回来，或按 `Esc` 取消。
 
-**Windows x64 · v1.6.0 开发版**　[构建与配对](bridge-windows/README.md) · [双机测试](release/VALIDATION.md) · [安全与隐私](SECURITY.md)
+**Windows x64 · v1.7.0**　[下载与发布说明](https://github.com/501hahaha/DeskTwirl/releases/latest) · [构建与配对](bridge-windows/README.md) · [双机测试](release/VALIDATION.md) · [安全与隐私](SECURITY.md)
+
+## 界面语言与更新
+
+在「设置 → DeskTwirl 设置 → 常规」选择简体中文、繁體中文、English、日本語、한국어，或跟随系统。保存后可立即重启。两端可独立选择，键盘输入语言同步仍是单独的选项。系统语言不在列表中时使用英语。部分上游对话框、系统错误和日志保留原文。
+
+从「帮助 → 检查更新」或托盘菜单查看最新正式版。启动时检查可在常规设置中开启，默认关闭。新版本提供完整的 Windows 包、校验值和签名时，可在应用内下载、验证、安装并重启。服务模式更新需要管理员确认。旧版首次升级请按[升级说明](bridge-windows/README.md)操作。
 
 ## 低延迟跨屏操控
 
@@ -35,7 +41,7 @@
 
 ## 开始使用
 
-1. 按[构建与配对指南](bridge-windows/README.md)构建 `DeskTwirl.exe`。当前版本提供源码，尚未提供通用安装器。
+1. 下载 [Windows x64 ZIP](https://github.com/501hahaha/DeskTwirl/releases/latest) 并完整解压，或按[构建与配对指南](bridge-windows/README.md)构建 `DeskTwirl.exe`。运行包不含配对身份和预配置服务。
 2. 在连接键鼠的电脑上选择“共享本机键鼠”，另一台选择“使用对方键鼠”。按主机在左、客户端在右配置屏幕布局，核对两端证书。
 3. 文件互传还需要 Windows 共享身份验证和本地配对文件。先用一个测试文件确认双向收发，再按需开启文件剪贴板。
 

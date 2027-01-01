@@ -56,8 +56,8 @@ internal static partial class Pair {
         } catch {return Inbox;} finally {Release(windows);Release(shell);}
     }
     static string Pretty(string folder){
-        if(folder==DesktopFolder)return "桌面";
-        if(folder==Inbox)return "双机收件箱";
+        if(folder==DesktopFolder)return UiText.Get("桌面");
+        if(folder==Inbox)return UiText.Get("双机收件箱");
         string n=Path.GetFileName(folder.TrimEnd('\\'));return string.IsNullOrEmpty(n)?folder:n;
     }
     static string Available(string folder,string name,bool dir){
@@ -69,7 +69,7 @@ internal static partial class Pair {
             string p=Path.Combine(folder,item);
             if(!File.Exists(Extended(p))&&!Directory.Exists(Extended(p)))return p;
         }
-        throw new IOException("同名文件太多。");
+        throw new IOException(UiText.Get("同名文件太多。"));
     }
     // Move only complete, verified batches. Never replace a destination file or merge folders.
     static void Relocate(string src,string dst){
@@ -114,7 +114,7 @@ internal static partial class Pair {
         t.IsBackground=true;t.SetApartmentState(System.Threading.ApartmentState.STA);t.Start();
     }
     static string Place(string verified,string requested,Point? hot){
-        Require(Directory.GetParent(verified).FullName.Equals(Inbox,StringComparison.OrdinalIgnoreCase),"收件批次无效。");
+        Require(Directory.GetParent(verified).FullName.Equals(Inbox,StringComparison.OrdinalIgnoreCase),UiText.Get("收件批次无效。"));
         NoLink(verified);
         if(!FolderAllowed(requested)||IsUnder(requested,Inbox))return verified;
         var created=new List<string>();

@@ -53,7 +53,7 @@ internal static partial class Pair {
     }
     static void RestartFileChannel(){
         if(flight!=null)return;
-        currentStatus="正在重新连接文件通道…";
+        currentStatus=UiText.Get("正在重新连接文件通道…");
         Bg(()=>{
             if(flight!=null)return;
             var current=lanControl;

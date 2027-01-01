@@ -25,14 +25,14 @@ static QString amount(qint64 n){
   return {};
 }
 static QString duration(qint64 sec){
-  if(sec<60)return QString("%1 秒").arg(sec);
-  if(sec<3600)return QString("%1 分 %2 秒").arg(sec/60).arg(sec%60);
-  return QString("%1 小时 %2 分").arg(sec/3600).arg((sec%3600)/60);
+  if(sec<60)return QString(bridge::uiText("%1 秒")).arg(sec);
+  if(sec<3600)return QString(bridge::uiText("%1 分 %2 秒")).arg(sec/60).arg(sec%60);
+  return QString(bridge::uiText("%1 小时 %2 分")).arg(sec/3600).arg((sec%3600)/60);
 }
 class LatencyPlot final:public QWidget {
 public:
   QVector<int> points;
-  LatencyPlot(QWidget *parent):QWidget(parent){setMinimumHeight(110);setAccessibleName("文件通道往返延迟曲线");}
+  LatencyPlot(QWidget *parent):QWidget(parent){setMinimumHeight(110);setAccessibleName(bridge::uiText("文件通道往返延迟曲线"));}
 protected:
   void paintEvent(QPaintEvent*)override{
     QPainter p(this);p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
@@ -46,11 +46,11 @@ protected:
       p.setPen(muted());p.drawText(QRectF(0,y-9,44,18),Qt::AlignRight|Qt::AlignVCenter,QString::number(limit-i*limit/2)+" ms");
     }
     if(points.isEmpty()){
-      p.setPen(muted());p.drawText(plot.translated(0,-18),Qt::AlignCenter,"等待两端返回延迟样本");return;
+      p.setPen(muted());p.drawText(plot.translated(0,-18),Qt::AlignCenter,bridge::uiText("等待两端返回延迟样本"));return;
     }
     p.setPen(muted());
-    p.drawText(QRectF(plot.left(),plot.bottom()+5,170,18),Qt::AlignLeft,"最早样本");
-    p.drawText(QRectF(plot.right()-100,plot.bottom()+5,100,18),Qt::AlignRight,"现在");
+    p.drawText(QRectF(plot.left(),plot.bottom()+5,170,18),Qt::AlignLeft,bridge::uiText("最早样本"));
+    p.drawText(QRectF(plot.right()-100,plot.bottom()+5,100,18),Qt::AlignRight,bridge::uiText("现在"));
     QPainterPath graph;
     for(int i=0;i<points.size();i++){
       auto x=plot.right()-plot.width()*(points.size()-i-1)/qreal(std::max<int>(1,points.size()-1));
@@ -84,17 +84,17 @@ void Panel::trackProgress(bool active){
     speed=speed>.01?.65*speed+.35*delta:delta;
     lastSample=elapsed;lastByte=bytes;
   }
-  phase->setText(metrics.value(12)=="1"?"正在发送":"正在接收");phase->show();
+  phase->setText(metrics.value(12)=="1"?bridge::uiText("正在发送"):bridge::uiText("正在接收"));phase->show();
   const int pct=total?qBound(0,int(done*100.0/total),100):0;
   bar->setRange(0,total>0?100:0);bar->setValue(pct);bar->show();
-  readout->setText(total?QString("%1%   ·   %2 / %3").arg(pct).arg(amount(done),amount(total)):"正在清点");
-  if(total>0)message->setText(metrics.value(19).toInt()?QString("第 %1 次重试").arg(metrics.value(19)):metrics.value(13)+" 项");
+  readout->setText(total?QString("%1%   ·   %2 / %3").arg(pct).arg(amount(done),amount(total)):bridge::uiText("正在清点"));
+  if(total>0)message->setText(metrics.value(19).toInt()?QString(bridge::uiText("第 %1 次重试")).arg(metrics.value(19)):metrics.value(13)+bridge::uiText(" 项"));
   readout->show();
   QString rate;
   if(speed>0 && elapsed>300 && done<total){
     rate="  "+amount(qint64(speed))+"/s";
-    if(speed>1024 && elapsed>1500)rate+="   ·   剩余约 "+duration(qMax<qint64>(1,qCeil((total-done)/speed)));
-  } else if(done>=total && total>0)rate="  正在校验";
+    if(speed>1024 && elapsed>1500)rate+=bridge::uiText("   ·   剩余约 ")+duration(qMax<qint64>(1,qCeil((total-done)/speed)));
+  } else if(done>=total && total>0)rate=bridge::uiText("  正在校验");
   timing->setText(rate);timing->setVisible(!rate.isEmpty());
 }
 void Panel::collectEvents(){
@@ -143,50 +143,50 @@ void Panel::renderHistory(){
     table->setRowHeight(row,37);
     auto dt=QDateTime::fromSecsSinceEpoch(fields[0].toLongLong()).toLocalTime();
     table->setItem(row,0,cell(dt.toString("MM-dd  HH:mm:ss")));
-    auto dir=cell(sent?"发送":"接收");dir->setForeground(sent?tone("#1560c5","#86baff"):green());table->setItem(row,1,dir);
-    table->setItem(row,2,cell(fields[2]=="clip"?"剪贴板":fields[2]=="drag"?"拖放":"手动传输"));
-    table->setItem(row,3,cell(fields[3]+" 项"));
+    auto dir=cell(sent?bridge::uiText("发送"):bridge::uiText("接收"));dir->setForeground(sent?tone("#1560c5","#86baff"):green());table->setItem(row,1,dir);
+    table->setItem(row,2,cell(fields[2]=="clip"?bridge::uiText("剪贴板"):fields[2]=="drag"?bridge::uiText("拖放"):bridge::uiText("手动传输")));
+    table->setItem(row,3,cell(fields[3]+bridge::uiText(" 项")));
     table->setItem(row,4,cell(amount(fields[4].toLongLong())));
     auto ms=fields[5].toLongLong();
-    table->setItem(row,5,cell(ms<60000?QString::number(ms/1000.0,'f',1)+" 秒":duration(ms/1000)));
-    auto result=cell(failed?"未完成":fields[6]=="inbox"?"已暂存":"已完成");
+    table->setItem(row,5,cell(ms<60000?QString::number(ms/1000.0,'f',1)+bridge::uiText(" 秒"):duration(ms/1000)));
+    auto result=cell(failed?bridge::uiText("未完成"):fields[6]=="inbox"?bridge::uiText("已暂存"):bridge::uiText("已完成"));
     result->setForeground(failed?QColor("#d25252"):green());
-    if(fields[7].toInt())result->setToolTip("重试次数 "+fields[7]);table->setItem(row,6,result);
+    if(fields[7].toInt())result->setToolTip(bridge::uiText("重试次数 ")+fields[7]);table->setItem(row,6,result);
   }
-  if(!table->rowCount())emptyRow(table,history.isEmpty()?"暂无传输记录。完成一次文件互传后，记录会显示在这里。":"没有符合筛选条件的记录。");
-  summary->setText(QString("已完成 %1 批   ·   %2").arg(finished).arg(amount(total)));
+  if(!table->rowCount())emptyRow(table,history.isEmpty()?bridge::uiText("暂无传输记录。完成一次文件互传后，记录会显示在这里。"):bridge::uiText("没有符合筛选条件的记录。"));
+  summary->setText(QString(bridge::uiText("已完成 %1 批   ·   %2")).arg(finished).arg(amount(total)));
   clearBtn->setEnabled(!history.isEmpty());
   table->setUpdatesEnabled(true);
 }
 void Panel::createDetails(){
-  detail=new QDialog(window());detail->setWindowTitle(QApplication::applicationDisplayName()+" · 传输与诊断");
+  detail=new QDialog(window());detail->setWindowTitle(QApplication::applicationDisplayName()+bridge::uiText(" · 传输与诊断"));
   detail->setMinimumSize(680,414);detail->resize(765,468);
   auto layout=pageLayout(detail);
   tabs=new QTabWidget(detail);layout->addWidget(tabs);
-  auto recent=new QWidget(tabs);tabs->addTab(recent,symbol("history"),"传输记录");
+  auto recent=new QWidget(tabs);tabs->addTab(recent,symbol("history"),bridge::uiText("传输记录"));
   auto records=pageLayout(recent);auto row=new QHBoxLayout;
   summary=label("",recent,true);row->addWidget(summary);row->addStretch();
-  filter=new QComboBox(recent);filter->addItems({"全部记录","仅发送","仅接收","未完成"});filter->setMinimumWidth(110);
+  filter=new QComboBox(recent);filter->addItems({bridge::uiText("全部记录"),bridge::uiText("仅发送"),bridge::uiText("仅接收"),bridge::uiText("未完成")});filter->setMinimumWidth(110);
   row->addWidget(filter);records->addLayout(row);
-  table=listTable({"时间","方向","方式","数量","大小","耗时","结果"},recent);
+  table=listTable({bridge::uiText("时间"),bridge::uiText("方向"),bridge::uiText("方式"),bridge::uiText("数量"),bridge::uiText("大小"),bridge::uiText("耗时"),bridge::uiText("结果")},recent);
   table->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Fixed);table->setColumnWidth(0,132);
   records->addWidget(table,1);row=new QHBoxLayout;
-  row->addWidget(label("只保留最近 100 批统计，不保存文件名或路径。",recent),1);
-  clearBtn=new QPushButton("清空记录",recent);row->addWidget(clearBtn);records->addLayout(row);
+  row->addWidget(label(bridge::uiText("只保留最近 100 批统计，不保存文件名或路径。"),recent),1);
+  clearBtn=new QPushButton(bridge::uiText("清空记录"),recent);row->addWidget(clearBtn);records->addLayout(row);
   connect(filter,&QComboBox::currentIndexChanged,this,[this]{renderHistory();});
   connect(clearBtn,&QPushButton::clicked,this,[this]{
-    if(QMessageBox::question(detail,"清空记录","清空本机的传输统计？已接收的文件和待重试任务都会保留。",
+    if(QMessageBox::question(detail,bridge::uiText("清空记录"),bridge::uiText("清空本机的传输统计？已接收的文件和待重试任务都会保留。"),
        QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
     history.clear();prefs.remove("activity");renderHistory();
   });
-  auto pending=new QWidget(tabs);tabs->addTab(pending,symbol("retry"),"待重试");
+  auto pending=new QWidget(tabs);tabs->addTab(pending,symbol("retry"),bridge::uiText("待重试"));
   auto jobs=pageLayout(pending);
-  jobs->addWidget(label("选择一批重新发送",pending,true));
-  jobs->addWidget(label("列表显示每批的第一项。重试会重新读取源文件，并将结果发送到对方收件箱。",pending));
-  waiting=listTable({"源文件或文件夹","状态"},pending);
+  jobs->addWidget(label(bridge::uiText("选择一批重新发送"),pending,true));
+  jobs->addWidget(label(bridge::uiText("列表显示每批的第一项。重试会重新读取源文件，并将结果发送到对方收件箱。"),pending));
+  waiting=listTable({bridge::uiText("源文件或文件夹"),bridge::uiText("状态")},pending);
   waiting->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Fixed);waiting->setColumnWidth(1,130);jobs->addWidget(waiting,1);
   row=new QHBoxLayout;row->addStretch();
-  removeBtn=new QPushButton("移除任务",pending);retryBtn=new QPushButton("重试选中任务",pending);retryBtn->setObjectName("Primary");
+  removeBtn=new QPushButton(bridge::uiText("移除任务"),pending);retryBtn=new QPushButton(bridge::uiText("重试选中任务"),pending);retryBtn->setObjectName("Primary");
   row->addWidget(removeBtn);row->addWidget(retryBtn);jobs->addLayout(row);
   connect(retryBtn,&QPushButton::clicked,this,[this]{queueAction(true);});
   connect(removeBtn,&QPushButton::clicked,this,[this]{queueAction(false);});
@@ -194,24 +194,24 @@ void Panel::createDetails(){
     bool valid=waiting->currentRow()>=0 && !waiting->selectedItems().isEmpty();
     retryBtn->setEnabled(valid && (flags&3)==1);removeBtn->setEnabled(valid && !(flags&2));
   });
-  auto diag=new QWidget(tabs);tabs->addTab(diag,symbol("signal"),"连接诊断");
+  auto diag=new QWidget(tabs);tabs->addTab(diag,symbol("signal"),bridge::uiText("连接诊断"));
   auto checks=pageLayout(diag);
   health=label("",diag,true);checks->addWidget(health);
   samples=label("",diag);checks->addWidget(samples);
   chart=new LatencyPlot(diag);checks->addWidget(chart,1);
   lastDetailState=label("",diag);lastDetailState->setMinimumHeight(48);checks->addWidget(lastDetailState);
   row=new QHBoxLayout;row->addStretch();
-  auto copy=new QPushButton(symbol("clip"),"复制诊断信息",diag);row->addWidget(copy);
+  auto copy=new QPushButton(symbol("clip"),bridge::uiText("复制诊断信息"),diag);row->addWidget(copy);
   connect(copy,&QPushButton::clicked,this,[this,copy]{
     auto text=QApplication::applicationDisplayName()+" "+QApplication::applicationVersion()+"\n"+query(16)+" ↔ "+query(11)+"\n"+health->text()+"\n"+samples->text()+"\n"+lastDetailState->text();
-    QApplication::clipboard()->setText(text);copy->setText("已复制");
-    QTimer::singleShot(1500,copy,[copy]{copy->setText("复制诊断信息");});
+    QApplication::clipboard()->setText(text);copy->setText(bridge::uiText("已复制"));
+    QTimer::singleShot(1500,copy,[copy]{copy->setText(bridge::uiText("复制诊断信息"));});
   });
-  resetBtn=new QPushButton(symbol("retry"),"重连文件通道",diag);row->addWidget(resetBtn);checks->addLayout(row);
+  resetBtn=new QPushButton(symbol("retry"),bridge::uiText("重连文件通道"),diag);row->addWidget(resetBtn);checks->addLayout(row);
   connect(resetBtn,&QPushButton::clicked,this,[this]{if(!busy())call(23);});
   connect(tabs,&QTabWidget::currentChanged,this,[this](int t){if(t==0)renderHistory();updateDetails(true);});
-  row=new QHBoxLayout;auto inbox=new QPushButton(symbol("inbox"),"打开收件箱",detail);
-  row->addWidget(inbox);row->addStretch();auto close=new QPushButton("关闭",detail);row->addWidget(close);layout->addLayout(row);
+  row=new QHBoxLayout;auto inbox=new QPushButton(symbol("inbox"),bridge::uiText("打开收件箱"),detail);
+  row->addWidget(inbox);row->addStretch();auto close=new QPushButton(bridge::uiText("关闭"),detail);row->addWidget(close);layout->addLayout(row);
   connect(inbox,&QPushButton::clicked,this,[this]{showFolder(8);});
   connect(close,&QPushButton::clicked,detail,&QDialog::hide);
 }
@@ -229,41 +229,41 @@ void Panel::updateDetails(bool immediate){
         if(path.isEmpty())continue;
         int r=waiting->rowCount();waiting->insertRow(r);waiting->setRowHeight(r,40);
         auto item=cell(path);item->setTextAlignment(Qt::AlignVCenter|Qt::AlignLeft);item->setData(Qt::UserRole,id);
-        waiting->setItem(r,0,item);waiting->setItem(r,1,cell((flags&2)?"传输中或等待":"可重试"));
+        waiting->setItem(r,0,item);waiting->setItem(r,1,cell((flags&2)?bridge::uiText("传输中或等待"):bridge::uiText("可重试")));
       }
-      if(!waiting->rowCount())emptyRow(waiting,"暂无待重试的文件。");else waiting->selectRow(0);
+      if(!waiting->rowCount())emptyRow(waiting,bridge::uiText("暂无待重试的文件。"));else waiting->selectRow(0);
     }
     bool valid=!waiting->selectedItems().isEmpty();
     retryBtn->setEnabled(valid && (flags&3)==1);removeBtn->setEnabled(valid && !(flags&2));
   }
   if(tabs->currentIndex()!=2)return;
   const bool up=flags&1;
-  QString summaryText=QString("键鼠%1     ·     文件%2").arg((flags&4)?"已连接":"未连接",up?"已连接":"未连接");
+  QString summaryText=QString(bridge::uiText("键鼠%1     ·     文件%2")).arg((flags&4)?bridge::uiText("已连接"):bridge::uiText("未连接"),up?bridge::uiText("已连接"):bridge::uiText("未连接"));
   if(up)summaryText+="     ·     "+duration(metrics.value(6).toLongLong());
   health->setText(summaryText);
-  const auto label="局域网 · TLS 双向认证";
-  QString line="文件通道往返延迟   ";
+  const auto label=bridge::uiText("局域网 · TLS 双向认证");
+  QString line=bridge::uiText("文件通道往返延迟   ");
   if(!pings.isEmpty()){
-    line+=QString("最近 %1 ms     平均 %2 ms     最高 %3 ms     ·     最近 %4 次采样")
+    line+=QString(bridge::uiText("最近 %1 ms     平均 %2 ms     最高 %3 ms     ·     最近 %4 次采样"))
       .arg(pings.last()).arg(qRound(std::accumulate(pings.begin(),pings.end(),0.0)/pings.size()))
       .arg(*std::max_element(pings.begin(),pings.end())).arg(pings.size());
-  }else line+="每 3 秒采样一次";
+  }else line+=bridge::uiText("每 3 秒采样一次");
   samples->setText(line);
   chart->points=pings;chart->update();
-  QString desc=(flags&4)?metrics.value(0)+"   ↔   "+metrics.value(1):"请检查两端的键鼠服务与网络连接。";
-  if(up)desc+="     ·     "+QString::fromUtf8(label);
-  if(up)desc+=QString("\n文件剪贴板  ·  本机%1，对端%2").arg(fileClipboard->isChecked()?"已启用":"已关闭",metrics.value(10)=="1"?"已启用":"未启用");
+  QString desc=(flags&4)?metrics.value(0)+"   ↔   "+metrics.value(1):bridge::uiText("请检查两端的键鼠服务与网络连接。");
+  if(up)desc+="     ·     "+label;
+  if(up)desc+=QString(bridge::uiText("\n文件剪贴板  ·  本机%1，对端%2")).arg(fileClipboard->isChecked()?bridge::uiText("已启用"):bridge::uiText("已关闭"),metrics.value(10)=="1"?bridge::uiText("已启用"):bridge::uiText("未启用"));
   else if(flags&4)desc+="\n"+query(3);
   lastDetailState->setText(desc);
   resetBtn->setEnabled(up && !busy());
-  resetBtn->setToolTip("仅重新建立文件连接，保留键鼠会话。断线时程序会自动重试。");
+  resetBtn->setToolTip(bridge::uiText("仅重新建立文件连接，保留键鼠会话。断线时程序会自动重试。"));
 }
 void Panel::queueAction(bool retry){
   auto index=waiting->currentRow();
   if(index<0||busy()||!waiting->item(index,0))return;
   auto id=waiting->item(index,0)->data(Qt::UserRole).toString();
   if(id.isEmpty() || (retry && !(flags&1)))return;
-  if(!retry && QMessageBox::question(detail,"移除任务","仅移除任务记录，保留原文件和已接收的数据。是否继续？",
+  if(!retry && QMessageBox::question(detail,bridge::uiText("移除任务"),bridge::uiText("仅移除任务记录，保留原文件和已接收的数据。是否继续？"),
       QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
   call(retry?13:14,id);latestQueue.clear();QTimer::singleShot(400,this,[this]{updateDetails(true);});
 }

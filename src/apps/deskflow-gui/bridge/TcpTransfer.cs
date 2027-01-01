@@ -46,7 +46,7 @@ internal static partial class Pair {
                 try{
                     if(server){
                         using(var reader=new BinaryReader(tls,Utf,true))
-                            Require(ReadN(reader,ticket.Length).SequenceEqual(ticket),"文件连接与当前批次不匹配。");
+                            Require(ReadN(reader,ticket.Length).SequenceEqual(ticket),UiText.Get("文件连接与当前批次不匹配。"));
                     }else{
                         tls.Write(ticket,0,ticket.Length);tls.Flush();
                     }
@@ -90,7 +90,7 @@ internal static partial class Pair {
     static Stream ConnectData(BinaryReader r,bool requested){
         int reply=r.ReadInt32();
         if(reply==Protocol)return null;
-        Require(requested && reply==TcpProtocol,"对端未确认当前传输。");
+        Require(requested && reply==TcpProtocol,UiText.Get("对端未确认当前传输。"));
         byte[] ticket=ReadN(r,16);
         IPAddress here,there;
         Stream tcp=null;
@@ -110,7 +110,7 @@ internal static partial class Pair {
             }
             int selected=r.ReadByte();
             if(selected==0){CloseStream(tcp);return null;}
-            Require(selected==1 && tcp!=null,"高速文件通道未就绪。");
+            Require(selected==1 && tcp!=null,UiText.Get("高速文件通道未就绪。"));
             return tcp;
         }catch{CloseStream(tcp);throw;}
     }
@@ -128,13 +128,13 @@ internal static partial class Pair {
         internal static int ReadFrame(BinaryReader reader,long left){
             int length=reader.ReadInt32();
             Require(length>0 && (length==Math.Min(left,Frame) ||
-                length==Math.Min(left,InteractiveFrame)),"文件数据块长度无效。");
+                length==Math.Min(left,InteractiveFrame)),UiText.Get("文件数据块长度无效。"));
             return length;
         }
         internal int Limit(bool active){return active||remoteActive?interactive:window;}
         internal void Sent(long time){sent.Enqueue(time);}
         internal void Acknowledge(byte feedback,long now){
-            Require(feedback==1||feedback==2,"文件窗口确认无效。");
+            Require(feedback==1||feedback==2,UiText.Get("文件窗口确认无效。"));
             remoteActive=feedback==2;
             long elapsed=Math.Max(1,now-sent.Dequeue());
             if(elapsed>=12)interactive=1;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 #pragma once
 #include "gui/BridgeVisuals.h"
+#include "gui/BridgePanel.h"
 #include "AboutDialog.h"
 #include <QButtonGroup>
 #include <QComboBox>
@@ -77,6 +78,8 @@ struct SettingsForm {
   QLabel *portable, *lblTlsKeyLength, *lblTlsCertInfo, *lblTlsCert, *managedNotice;
   QLineEdit *lineLogFilename, *lineTlsCertPath, *lineInterface;
   QComboBox *comboTlsKeyLength, *comboLogLevel;
+  QComboBox *language;
+  QCheckBox *autoUpdates;
   QSpinBox *sbPort;
   QPushButton *btnTlsRegenCert, *btnTlsCertPath, *btnBrowseLog;
 
@@ -150,40 +153,56 @@ struct SettingsForm {
   }
 
   void general() {
-    auto body=page("常规");
-    auto app=card(body,"启动与窗口");
-    cbAutoHide=option(app,"cbAutoHide","启动时隐藏主窗口","可从系统托盘打开 DeskTwirl");
-    cbCloseToTray=option(app,"cbCloseToTray","关闭窗口后保留在系统托盘");
-    cbPreventSleep=option(app,"cbPreventSleep","阻止本机自动休眠");
+    auto body=page(bridge::uiText("常规"));
+    auto prefs=card(body,uiText("界面语言"));
+    auto picker=row(prefs);
+    language=new QComboBox;
+    language->setObjectName("interfaceLanguage");
+    language->setAccessibleName(uiText("界面语言"));
+    language->addItem(uiText("跟随系统"),"auto");
+    language->addItem("简体中文","zh-CN");
+    language->addItem("繁體中文","zh-TW");
+    language->addItem("English","en");
+    language->addItem("日本語","ja");
+    language->addItem("한국어","ko");
+    language->setCurrentIndex(qMax(0,language->findData(query(27))));
+    picker->addWidget(language,1);
+    picker->addWidget(label(uiText("下次启动时生效"),12,400,true));
+    autoUpdates=option(prefs,"autoUpdates",uiText("启动时检查更新"),uiText("仅检查，不会自动安装"));
+    autoUpdates->setChecked(call(29)!=0);
+    auto app=card(body,bridge::uiText("启动与窗口"));
+    cbAutoHide=option(app,"cbAutoHide",bridge::uiText("启动时隐藏主窗口"),bridge::uiText("可从系统托盘打开 DeskTwirl"));
+    cbCloseToTray=option(app,"cbCloseToTray",bridge::uiText("关闭窗口后保留在系统托盘"));
+    cbPreventSleep=option(app,"cbPreventSleep",bridge::uiText("阻止本机自动休眠"));
     body->addSpacing(5);
-    auto keys=card(body,"键鼠行为");
-    cbLanguageSync=option(keys,"cbLanguageSync","跟随主机的输入语言","使用对方键鼠时生效");
-    cbScrollDirection=option(keys,"cbScrollDirection","反转鼠标滚轮方向","仅影响来自主机的滚动输入");
+    auto keys=card(body,bridge::uiText("键鼠行为"));
+    cbLanguageSync=option(keys,"cbLanguageSync",bridge::uiText("跟随主机的输入语言"),bridge::uiText("使用对方键鼠时生效"));
+    cbScrollDirection=option(keys,"cbScrollDirection",bridge::uiText("反转鼠标滚轮方向"),bridge::uiText("仅影响来自主机的滚动输入"));
     body->addStretch();
   }
 
   void network() {
-    auto body=page("连接与安全");
-    auto network=card(body,"网络连接");
+    auto body=page(bridge::uiText("连接与安全"));
+    auto network=card(body,bridge::uiText("网络连接"));
     auto host=row(network);
     sbPort=new QSpinBox;
     sbPort->setObjectName("sbPort");
     sbPort->setRange(0,65535);
     sbPort->setButtonSymbols(QAbstractSpinBox::NoButtons);
     sbPort->setMinimumWidth(94);
-    sbPort->setAccessibleName("端口");
-    host->addWidget(label("端口"));
+    sbPort->setAccessibleName(bridge::uiText("端口"));
+    host->addWidget(label(bridge::uiText("端口")));
     host->addWidget(sbPort);
     host->addSpacing(6);
-    host->addWidget(label("绑定地址"));
+    host->addWidget(label(bridge::uiText("绑定地址")));
     lineInterface=new QLineEdit;
     lineInterface->setObjectName("lineInterface");
-    lineInterface->setPlaceholderText("默认地址");
-    lineInterface->setAccessibleName("绑定地址");
+    lineInterface->setPlaceholderText(bridge::uiText("默认地址"));
+    lineInterface->setAccessibleName(bridge::uiText("绑定地址"));
     host->addWidget(lineInterface,1);
     body->addSpacing(5);
-    auto security=card(body,"传输安全");
-    groupSecurity=option(security,"groupSecurity","启用 TLS 加密","用于键鼠与原生剪贴板连接");
+    auto security=card(body,bridge::uiText("传输安全"));
+    groupSecurity=option(security,"groupSecurity",bridge::uiText("启用 TLS 加密"),bridge::uiText("用于键鼠与原生剪贴板连接"));
     divider(security);
     securityFields=new QFrame;
     auto fields=new QVBoxLayout(securityFields);
@@ -195,66 +214,66 @@ struct SettingsForm {
     auto path=new QHBoxLayout(widgetTlsCert);
     path->setContentsMargins(2,9,2,2);
     path->setSpacing(8);
-    lblTlsCert=label("证书文件");
+    lblTlsCert=label(bridge::uiText("证书文件"));
     lblTlsCertInfo=label("");
     lineTlsCertPath=new QLineEdit;
     lineTlsCertPath->setObjectName("lineTlsCertPath");
-    lineTlsCertPath->setAccessibleName("证书文件");
-    btnTlsCertPath=browse("选择证书文件");
+    lineTlsCertPath->setAccessibleName(bridge::uiText("证书文件"));
+    btnTlsCertPath=browse(bridge::uiText("选择证书文件"));
     path->addWidget(lblTlsCert);
     path->addWidget(lineTlsCertPath,1);
     path->addWidget(btnTlsCertPath);
     auto key=row(fields);
-    lblTlsKeyLength=label("密钥长度");
+    lblTlsKeyLength=label(bridge::uiText("密钥长度"));
     comboTlsKeyLength=new QComboBox;
     comboTlsKeyLength->setObjectName("comboTlsKeyLength");
     comboTlsKeyLength->addItems({"1024","2048","4096"});
-    comboTlsKeyLength->setAccessibleName("密钥长度");
+    comboTlsKeyLength->setAccessibleName(bridge::uiText("密钥长度"));
     comboTlsKeyLength->setMinimumWidth(110);
-    btnTlsRegenCert=new QPushButton(symbol("retry"),"重新生成证书");
+    btnTlsRegenCert=new QPushButton(symbol("retry"),bridge::uiText("重新生成证书"));
     btnTlsRegenCert->setAutoDefault(false);
-    btnTlsRegenCert->setToolTip("生成后需重新核对两端的证书指纹");
+    btnTlsRegenCert->setToolTip(bridge::uiText("生成后需重新核对两端的证书指纹"));
     key->addWidget(lblTlsKeyLength);
     key->addWidget(comboTlsKeyLength);
     key->addWidget(lblTlsCertInfo);
     key->addStretch();
     key->addWidget(btnTlsRegenCert);
-    cbRequireClientCert=option(fields,"cbRequireClientCert","校验客户端证书");
-    managedNotice=label("连接和证书设置由 Windows 后台服务管理。",12,400,true);
+    cbRequireClientCert=option(fields,"cbRequireClientCert",bridge::uiText("校验客户端证书"));
+    managedNotice=label(bridge::uiText("连接和证书设置由 Windows 后台服务管理。"),12,400,true);
     body->addWidget(managedNotice);
     body->addStretch();
   }
 
   void advanced() {
-    auto body=page("日志与服务");
-    auto logs=card(body,"运行日志");
+    auto body=page(bridge::uiText("日志与服务"));
+    auto logs=card(body,bridge::uiText("运行日志"));
     auto level=row(logs);
     comboLogLevel=new QComboBox;
-    comboLogLevel->setAccessibleName("日志级别");
-    comboLogLevel->addItems({"信息","调试","调试 1","调试 2"});
+    comboLogLevel->setAccessibleName(bridge::uiText("日志级别"));
+    comboLogLevel->addItems({bridge::uiText("信息"),bridge::uiText("调试"),bridge::uiText("调试 1"),bridge::uiText("调试 2")});
     comboLogLevel->setMinimumWidth(123);
-    level->addWidget(label("日志级别"));
+    level->addWidget(label(bridge::uiText("日志级别")));
     level->addStretch();
     level->addWidget(comboLogLevel);
-    cbLogToFile=option(logs,"cbLogToFile","将日志写入文件");
+    cbLogToFile=option(logs,"cbLogToFile",bridge::uiText("将日志写入文件"));
     widgetLogFilename=new QWidget;
     logs->addWidget(widgetLogFilename);
     auto path=new QHBoxLayout(widgetLogFilename);
     path->setContentsMargins(2,0,2,8);
     lineLogFilename=new QLineEdit;
     lineLogFilename->setObjectName("lineLogFilename");
-    lineLogFilename->setAccessibleName("日志文件");
-    btnBrowseLog=browse("选择日志文件");
-    path->addWidget(label("日志文件"));
+    lineLogFilename->setAccessibleName(bridge::uiText("日志文件"));
+    btnBrowseLog=browse(bridge::uiText("选择日志文件"));
+    path->addWidget(label(bridge::uiText("日志文件")));
     path->addWidget(lineLogFilename,1);
     path->addWidget(btnBrowseLog);
     body->addSpacing(5);
-    auto service=card(body,"Windows 服务");
+    auto service=card(body,bridge::uiText("Windows 服务"));
     serviceCard=qobject_cast<QFrame*>(service->parentWidget());
-    groupService=option(service,"groupService","使用 Windows 后台服务");
-    cbStopOnDeskSwitch=option(service,"cbStopOnDeskSwitch","仅在登录和 UAC 提示时使用系统权限");
-    cbElevateDaemon=option(service,"cbElevateDaemon","始终使用系统权限");
-    portable=label("当前使用独立配置文件。后台服务选项仅在系统配置模式下可用。",13,400,true);
+    groupService=option(service,"groupService",bridge::uiText("使用 Windows 后台服务"));
+    cbStopOnDeskSwitch=option(service,"cbStopOnDeskSwitch",bridge::uiText("仅在登录和 UAC 提示时使用系统权限"));
+    cbElevateDaemon=option(service,"cbElevateDaemon",bridge::uiText("始终使用系统权限"));
+    portable=label(bridge::uiText("当前使用独立配置文件。后台服务选项仅在系统配置模式下可用。"),13,400,true);
     portable->setObjectName("PortableInfo");
     portable->setWordWrap(true);
     portable->setContentsMargins(16,16,16,16);
@@ -264,7 +283,7 @@ struct SettingsForm {
 
   void setupUi(QDialog *dialog) {
     dialog->setObjectName("DeskTwirlSettings");
-    dialog->setWindowTitle("DeskTwirl 设置");
+    dialog->setWindowTitle(bridge::uiText("DeskTwirl 设置"));
     dialog->setWindowIcon(appIcon());
     dialog->setMinimumSize(688,396);
     auto layout=new QHBoxLayout(dialog);
@@ -272,7 +291,7 @@ struct SettingsForm {
     layout->setSpacing(0);
     auto sidebar=new QFrame;
     sidebar->setObjectName("SettingsSidebar");
-    sidebar->setFixedWidth(182);
+    sidebar->setFixedWidth(compactLanguage()?182:202);
     auto nav=new QVBoxLayout(sidebar);
     nav->setContentsMargins(12,24,12,18);
     nav->setSpacing(6);
@@ -318,7 +337,7 @@ struct SettingsForm {
     });
     nav->addStretch();
     divider(nav);
-    auto about=new QPushButton(symbol("help"),"  关于 DeskTwirl");
+    auto about=new QPushButton(symbol("help"),bridge::uiText("  关于 DeskTwirl"));
     about->setObjectName("SettingsNav");
     about->setCursor(Qt::PointingHandCursor);
     about->setAutoDefault(false);
@@ -336,8 +355,8 @@ struct SettingsForm {
     auto save=buttonBox->button(QDialogButtonBox::Save);
     save->setDefault(true);
     save->setObjectName("Primary");
-    save->setText("保存设置");
-    buttonBox->button(QDialogButtonBox::Cancel)->setText("取消");
+    save->setText(bridge::uiText("保存设置"));
+    buttonBox->button(QDialogButtonBox::Cancel)->setText(bridge::uiText("取消"));
     for(auto b:buttonBox->buttons()){
       b->setMinimumWidth(82);
       b->setCursor(Qt::PointingHandCursor);

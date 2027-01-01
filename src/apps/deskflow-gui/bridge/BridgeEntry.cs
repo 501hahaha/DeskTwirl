@@ -13,9 +13,9 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("DeskTwirl")]
 [assembly: AssemblyCompany("DeskTwirl contributors")]
 [assembly: AssemblyDescription("Windows 键鼠共享与文件互传")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
-[assembly: AssemblyInformationalVersion("1.6.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyFileVersion("1.7.0.0")]
+[assembly: AssemblyInformationalVersion("1.7.0")]
 
 // One interactive process. The main STA runs the upstream Qt UI. A second STA
 // owns the OLE drop targets, and never touches Qt objects or creates a tray.
@@ -28,15 +28,16 @@ internal static partial class Pair {
     static readonly ManualResetEvent ready=new ManualResetEvent(false);
     static Thread agentThread;
     static volatile bool fileClipOn;
-    static volatile string currentStatus="初始化文件传输",lastFolder=Inbox;
+    static volatile string currentStatus=UiText.Get("初始化文件传输"),lastFolder=Inbox;
     static string notice;
     static volatile int percent;
     static volatile bool paired;
     static volatile int queued;
     static string[] pendingArgs;
+    static bool restart;
     static void StartAgent(bool off){
         if(agentThread!=null)return;
-        if(!Local&&!Peer){currentStatus="未配置此电脑的文件传输";return;}
+        if(!Local&&!Peer){currentStatus=UiText.Get("未配置此电脑的文件传输");return;}
         agentThread=new Thread(()=>{
             try {
                 UserDirectory(DragRoot);UserDirectory(Inbox);
@@ -50,14 +51,14 @@ internal static partial class Pair {
                     ready.Set();
                     Application.Run(app);
                 }finally{app.Shutdown();}
-            } catch(Exception ex){Log("startup "+ex);currentStatus="文件传输初始化失败";ready.Set();}
+            } catch(Exception ex){Log("startup "+ex);currentStatus=UiText.Get("文件传输初始化失败");ready.Set();}
         });
         agentThread.IsBackground=true;agentThread.Name="DeskTwirl OLE";agentThread.SetApartmentState(ApartmentState.STA);
         agentThread.Start();
     }
     static void StopAgent(){
         if(agentThread==null){exiting=true;return;}
-        Ui(()=>app.ExitThread());
+        if(app!=null)try{app.edge.BeginInvoke(new Action(()=>app.ExitThread()));}catch(InvalidOperationException){}
         if(!agentThread.Join(2500)){exiting=true;CloseStream(lanControl);CloseStream(lanTransfer);}
     }
     static string[] Pending(){
@@ -75,6 +76,17 @@ internal static partial class Pair {
         try{
             string value="";
             switch(op){
+                case 26: value=UiText.Export();break;
+                case 27: value=UiText.Read();break;
+                case 28: UiText.Save(arg);break;
+                case 29: return Updates.Automatic?1:0;
+                case 30: Updates.Automatic=arg=="1";break;
+                case 31: value=Updates.Status();break;
+                case 32: Updates.Check(false);break;
+                case 33: Updates.Download();break;
+                case 34: return Updates.Install()?1:0;
+                case 35: if(flight!=null)return 0;restart=true;return 1;
+                case 36: Updates.Check(true);break;
                 case 1:
                     fileClipOn=arg.Contains("clip");
                     StartAgent(arg.StartsWith("off"));
@@ -113,7 +125,7 @@ internal static partial class Pair {
                 case 24: dragOptions=DragOptions.Parse(arg);break;
                 case 25: // The settings dialog uses the same pixels as the drag overlay.
                     using(var tip=new Tip())
-                    using(var bmp=tip.Render("项目资料 等 3 项","桌面","项目资料",true,3,DragOptions.Parse(arg).style,2))
+                    using(var bmp=tip.Render(UiText.Get("项目资料 等 3 项"),UiText.Get("桌面"),UiText.Get("项目资料"),true,3,DragOptions.Parse(arg).style,2))
                     using(var stream=new MemoryStream()){
                         bmp.Save(stream,System.Drawing.Imaging.ImageFormat.Png);
                         int bytes=(int)stream.Length;
@@ -133,12 +145,25 @@ internal static partial class Pair {
     }
     [STAThread]
     static int Main(string[] args){
+        if(Path.GetFileName(Assembly.GetExecutingAssembly().Location).Equals(UpdatePackage.ServiceHelper,StringComparison.OrdinalIgnoreCase)){
+            try{return args.Length==2 && args[0]=="--service-update"?UpdatePackage.Service(args[1]):2;}
+            catch{return 3;}
+        }
+        if(args.Length==4 && args[0]=="--apply-update"){
+            try{return UpdatePackage.Apply(args);}
+            catch{return 7;}
+        }
+        if(args.Length==1 && (args[0]=="--updated"||args[0]=="--update-failed"))
+            notice=UiText.Get("软件更新")+"\n"+UiText.Get(args[0]=="--updated"?"软件更新已完成。":"更新未完成，已保留备份。");
         pendingArgs=args;
         Directory.CreateDirectory(Home);
         try {
             Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
             return BridgeMain(callback);
         }catch(Exception e){Log("main "+e);return 2;}
-        finally{StopAgent();GC.KeepAlive(callback);}
+        finally{
+            StopAgent();GC.KeepAlive(callback);
+            if(restart)Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location){UseShellExecute=false});
+        }
     }
 }

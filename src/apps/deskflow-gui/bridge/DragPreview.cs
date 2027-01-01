@@ -75,8 +75,8 @@ internal static partial class Pair {
         }
         internal Bitmap Render(string name,string target,string file,bool folder,int count,int style,float dpi){
             bool classic=style==2,full=style==0;
-            string cue="复制到 "+target;
-            string caption=classic?"＋ "+name+"   →   "+target:full?name:cue+(count>1?"  ·  "+count+" 项":"");
+            string cue=UiText.Get("复制到 ")+target;
+            string caption=classic?"＋ "+name+"   →   "+target:full?name:cue+(count>1?"  ·  "+count+UiText.Get(" 项"):"");
             using(var title=new Font("Microsoft YaHei UI",classic?14:13,classic?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))
             using(var small=new Font("Microsoft YaHei UI",12,FontStyle.Regular,GraphicsUnit.Pixel))
             using(var format=new StringFormat{LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap}){

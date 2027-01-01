@@ -38,7 +38,7 @@ Copy-Item -LiteralPath "$PSScriptRoot\DragIntegration.cs" -Destination $qa
 Copy-Item -LiteralPath "$source\DeskflowBridge.exe.config" -Destination "$qa\DragIntegration.exe.config"
 Push-Location -LiteralPath $qa
 try {
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /utf8output /platform:x64 /target:exe /define:BRIDGE_ISOLATED_TEST /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll "/main:Pair.DragIntegration" "/out:DragIntegration.exe" '*.cs'
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /utf8output /platform:x64 /target:exe /define:BRIDGE_ISOLATED_TEST /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll /r:System.IO.Compression.dll /r:System.Web.Extensions.dll /r:System.ServiceProcess.dll "/main:Pair.DragIntegration" "/out:DragIntegration.exe" '*.cs'
     if($LASTEXITCODE -ne 0){throw "Failed to compile isolated drag check"}
     Get-FileHash -LiteralPath .\DragIntegration.exe
 } finally {Pop-Location}

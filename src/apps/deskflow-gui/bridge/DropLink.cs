@@ -60,7 +60,7 @@ internal static partial class Pair {
     static volatile bool exiting;
     static volatile Stream lanControl,lanTransfer;
     static void CloseStream(Stream s){if(s!=null)try{s.Dispose();}catch{}}
-    static string LinkStatus(){return "局域网 · "+sessionAddress;}
+    static string LinkStatus(){return UiText.Get("局域网 · ")+sessionAddress;}
     static volatile BlockingCollection<string> outgoing;
     static void Send(string line){
         var q=outgoing;
@@ -88,7 +88,7 @@ internal static partial class Pair {
                     Chat(c);
                 }
             }catch(Exception e){if(failures==0||failures==3||failures%12==0)Log("link "+e.GetType().Name+" "+e.Message);
-                currentStatus=e is TimeoutException?"等待对方启动 DeskTwirl":e is System.Security.Authentication.AuthenticationException?"键鼠证书校验未通过":"等待文件连接 · "+e.Message;}
+                currentStatus=e is TimeoutException?UiText.Get("等待对方启动 DeskTwirl"):e is System.Security.Authentication.AuthenticationException?UiText.Get("键鼠证书校验未通过"):UiText.Get("等待文件连接 · ")+e.Message;}
             finally{
                 lanControl=null;
                 var old=outgoing;outgoing=null;if(old!=null)old.CompleteAdding();
@@ -175,7 +175,7 @@ internal static partial class Pair {
             r=new BinaryReader(new BufferedStream(tcp,131072),Utf);
             w=new BinaryWriter(new BufferedStream(tcp,131072),Utf);
         }
-        f.transport=tcp==null?"命名管道":"高速 TCP";
+        f.transport=tcp==null?UiText.Get("命名管道"):UiText.Get("高速 TCP");
         Log(tcp==null?"transfer pipe":"transfer TCP T1");
         Exclusive(()=>{Exchange(f,r,w,tcp!=null);return 0;});
     }
@@ -184,7 +184,7 @@ internal static partial class Pair {
         if(f.send){
             f.result=SendOne(f.job,r,w,fast);
         } else {
-            Require(r.ReadByte()==1,"无效的传输请求。");
+            Require(r.ReadByte()==1,UiText.Get("无效的传输请求。"));
             f.result=ReceiveOne(r,w,fast);
         }
     }
@@ -209,9 +209,9 @@ internal static partial class Pair {
                     Log("data-host attempt "+(i+1)+" "+e.Message);
                     if(f.result!=null){Complete(f);return;}
                     if(i==4 || e is UnauthorizedAccessException || e is InvalidDataException || e is FileNotFoundException || e is DirectoryNotFoundException){
-                        Ui(()=>app.Fail(f,"传输未完成，原件已保留。"+e.Message));return;
+                        Ui(()=>app.Fail(f,UiText.Get("传输未完成，原件已保留。")+e.Message));return;
                     }
-                    Ui(()=>app.Status("连接中断，准备续传…"));
+                    Ui(()=>app.Status(UiText.Get("连接中断，准备续传…")));
                 }finally{lanTransfer=null;}
                 Thread.Sleep(2200);
             }
@@ -222,14 +222,14 @@ internal static partial class Pair {
             try{
                 var dest=Place(f.result,f.folder,f.desktopPoint);
                 Log("placed "+f.id+" "+f.count+" items");
-                Ui(()=>app.Finish(f,"已收到 "+f.count+" 项",dest));
+                Ui(()=>app.Finish(f,UiText.Get("已收到 ")+f.count+UiText.Get(" 项"),dest));
             }catch(Exception e){
                 f.partial=true;Log("place failed "+e.Message);
-                Ui(()=>app.Finish(f,"已收到，未能放入目标。请检查收件箱和目标目录。",Inbox));
+                Ui(()=>app.Finish(f,UiText.Get("已收到，未能放入目标。请检查收件箱和目标目录。"),Inbox));
             }
         }else{
             Log("sent "+f.id+" "+f.count+" items");
-            Ui(()=>app.Finish(f,"已发送 "+f.count+" 项，源文件已保留。",null));
+            Ui(()=>app.Finish(f,UiText.Get("已发送 ")+f.count+UiText.Get(" 项，源文件已保留。"),null));
         }
     }
 }

@@ -74,12 +74,12 @@ internal static partial class Pair {
     }
     static string[] ResolveShares(string token,string host,int count){
         if(token=="-")return null;
-        Require(count>0 && count<=MaxOffers && token.Length<=31000,"无效的文件数");
+        Require(count>0 && count<=MaxOffers && token.Length<=31000,UiText.Get("无效的文件数"));
         var paths=Utf.GetString(Convert.FromBase64String(token)).Split('\n');
-        Require(paths.Length==count,"共享文件数不一致");
+        Require(paths.Length==count,UiText.Get("共享文件数不一致"));
         for(int i=0;i<count;i++){
             var items=paths[i].Split('\\');
-            Require(items.Length>=2 && (items[0]=="Desktop" || (items[0].Length==1 && items[0][0]>='A' && items[0][0]<='Z')),"非授权共享路径");
+            Require(items.Length>=2 && (items[0]=="Desktop" || (items[0].Length==1 && items[0][0]>='A' && items[0][0]<='Z')),UiText.Get("非授权共享路径"));
             foreach(var part in items)CheckName(part);
             // The remote half cannot choose a third computer, an admin share or an absolute path.
             paths[i]=@"\\"+host+"\\"+paths[i];
@@ -158,7 +158,7 @@ internal static partial class Pair {
                 if(c!=sourceClip || (!DeskflowEmpty()&&c.sequence!=GetClipboardSequenceNumber()))return;
                 Send("V "+c.id+" "+(c.cut?"M":"C")+" "+c.count+" "+spec);
                 c.requested=true;Log("clipboard offer "+c.count+" items");
-            }catch(Exception e){Status("无法交接文件 · "+e.Message);}
+            }catch(Exception e){Status(UiText.Get("无法交接文件 · ")+e.Message);}
         }
         bool Current(ClipOffer c){
             return CanShare && c!=null && c==receivedClip && (c.sequence==GetClipboardSequenceNumber()||DeskflowEmpty());
@@ -167,7 +167,7 @@ internal static partial class Pair {
             probeDeadline=0;
             if(!Current(c)||c.requested)return;
             c.requested=true;
-            Status("正在准备 "+c.count+" 项，完成后可直接粘贴…");
+            Status(UiText.Get("正在准备 ")+c.count+UiText.Get(" 项，完成后可直接粘贴…"));
             Send("GET "+c.id);
         }
         void Prepare(ClipOffer c,string[] paths,bool move){
@@ -184,10 +184,10 @@ internal static partial class Pair {
                 if(!Current(c))return;
                 publishFiles(data);
                 readyPaths=null;receivedClip=null;sourceClip=null;
-                string status=readyMove?"可粘贴移动，Windows 将处理剪切":c.cut?"无法直接移动，已改为复制。原件已保留。":"文件已就绪，可右键粘贴或按 Ctrl+V";
-                if(c.cut&&!readyMove)Notify("已保留源文件",status);else Status(status);
+                string status=readyMove?UiText.Get("可粘贴移动，Windows 将处理剪切"):c.cut?UiText.Get("无法直接移动，已改为复制。原件已保留。"):UiText.Get("文件已就绪，可右键粘贴或按 Ctrl+V");
+                if(c.cut&&!readyMove)Notify(UiText.Get("已保留源文件"),status);else Status(status);
                 Log("clipboard ready "+paths.Length+(readyMove?" move":" copy"));
-            }catch(ExternalException){if(Now-c.when<15000)publishAfter=Now+120;else Status("剪贴板正忙，请重新复制。");}
+            }catch(ExternalException){if(Now-c.when<15000)publishAfter=Now+120;else Status(UiText.Get("剪贴板正忙，请重新复制。"));}
         }
         internal bool ClipboardMessage(string[] a){
             if(a[0]=="CLIP"){
@@ -232,7 +232,7 @@ internal static partial class Pair {
         }
         internal void ReadyFromInbox(Flight f,string path){
             var c=receivedClip;
-            if(!Current(c)||c.id!=f.id){Status("文件已保存到收件箱，保留了较新的剪贴板。");return;}
+            if(!Current(c)||c.id!=f.id){Status(UiText.Get("文件已保存到收件箱，保留了较新的剪贴板。"));return;}
             Prepare(c,Directory.GetFileSystemEntries(path),false);
         }
     }

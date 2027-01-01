@@ -47,7 +47,7 @@ internal static partial class Pair {
         }
         protected override void OnPaint(PaintEventArgs e){
             if(Opacity<0.10)return;
-            var s=Local?"→\n复\n制\n到\n右\n屏":"←\n复\n制\n到\n左\n屏";
+            var s=Local?UiText.Get("→\n复\n制\n到\n右\n屏"):UiText.Get("←\n复\n制\n到\n左\n屏");
             using(var font=new Font("Microsoft YaHei UI",13,FontStyle.Bold))
                 TextRenderer.DrawText(e.Graphics,s,font,ClientRectangle,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
         }
@@ -61,14 +61,14 @@ internal static partial class Pair {
                 var paths=Files(e);
                 if(paths!=null && paths.Length!=0 && (e.KeyState&1)!=0 && app.Offer(paths,e.Y))
                     e.Effect=DragDropEffects.Copy;
-            } catch(Exception ex){app.Notify("未能启动拖放",ex.Message);}
+            } catch(Exception ex){app.Notify(UiText.Get("未能启动拖放"),ex.Message);}
         }
         internal void AcceptFiles(DragEventArgs e){
             e.Effect=DragDropEffects.None;
             try{
                 var paths=Files(e);
                 if(app.Commit(paths))e.Effect=DragDropEffects.Copy;else if(app.Offering)app.Abandon(true,"source changed");
-            }catch(Exception ex){app.Abandon(true);app.Notify("未能投送",ex.Message);}
+            }catch(Exception ex){app.Abandon(true);app.Notify(UiText.Get("未能投送"),ex.Message);}
         }
         protected override void OnDragEnter(DragEventArgs e){EnterFiles(e);}
         protected override void OnDragOver(DragEventArgs e){e.Effect=app.Offering?DragDropEffects.Copy:DragDropEffects.None;}

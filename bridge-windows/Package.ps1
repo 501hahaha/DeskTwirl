@@ -5,6 +5,7 @@ param(
  [Parameter(Mandatory)][string]$Build,
  [Parameter(Mandatory)][string]$Qt,
  [Parameter(Mandatory)][string]$Ssl,
+ [Parameter(Mandatory)][string]$Notices,
  [Parameter(Mandatory)][string]$Output,
  [Parameter(Mandatory)][string]$Zip
 )
@@ -28,6 +29,7 @@ foreach ($file in 'libcrypto-3-x64.dll','libssl-3-x64.dll'){
 $license=Join-Path (Split-Path -Parent $Ssl) 'info\licenses\LICENSE.txt'
 if(!(Test-Path -LiteralPath $license -PathType Leaf)){throw 'Missing OpenSSL license. Check the dependency layout.'}
 Copy-Item -LiteralPath $license -Destination "$Output\OpenSSL-LICENSE.txt"
+Copy-Item -LiteralPath $Notices -Destination "$Output\THIRD-PARTY.txt"
 foreach ($file in 'platforms\qwindows.dll','imageformats\qico.dll','imageformats\qjpeg.dll','imageformats\qsvg.dll','iconengines\qsvgicon.dll','styles\qmodernwindowsstyle.dll','tls\qopensslbackend.dll','tls\qschannelbackend.dll','tls\qcertonlybackend.dll','networkinformation\qnetworklistmanager.dll'){
  $dest=Join-Path $Output $file
  [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))|Out-Null

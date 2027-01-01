@@ -538,11 +538,21 @@ void MainWindow::openGetNewVersionUrl() const
 
 void MainWindow::openSettings()
 {
+#ifdef DESKFLOW_BRIDGE
+  const auto oldLanguage=bridge::query(27);
+#endif
   auto dialog = SettingsDialog(this, m_serverConfig, m_coreProcess);
 
   if (dialog.exec() == QDialog::Accepted) {
     Settings::save();
 
+#ifdef DESKFLOW_BRIDGE
+    if(!bridge::preview() && bridge::query(27)!=oldLanguage && !m_bridge->busy() &&
+       QMessageBox::question(this,bridge::uiText("界面语言"),bridge::uiText("是否重启 DeskTwirl 以切换语言？"),
+           QMessageBox::Yes|QMessageBox::No,QMessageBox::Yes)==QMessageBox::Yes && bridge::call(35)==1){
+      QApplication::quit();return;
+    }
+#endif
     applyConfig();
 
     if (m_coreProcess.isStarted()) {
@@ -694,6 +704,7 @@ void MainWindow::open()
   auto sync=new QTimer(this);
   connect(sync,&QTimer::timeout,this,[this]{m_coreProcess.syncService((bridge::call(2)&4)!=0);});
   sync->start(2400);
+  if(bridge::call(29))QTimer::singleShot(12000,this,[]{bridge::call(36);});
   if(args.value(0)=="--tray")hide();else showAndActivate();
   if(args.value(0)=="--send")QTimer::singleShot(800,this,[this,args]{m_bridge->submit(args.mid(1),true);});
 #else
@@ -730,9 +741,9 @@ void MainWindow::coreProcessStarting()
 void MainWindow::setStatus(const QString &status)
 {
 #ifdef DESKFLOW_BRIDGE
-  m_lblStatus->setText(QString(status).replace("Deskflow is connected","键鼠已连接").replace("Deskflow is disconnected","键鼠已断开")
-    .replace("Deskflow is waiting for clients","等待对方连接").replace("Deskflow is connecting...","正在连接主机…")
-    .replace("Deskflow will retry in a moment...","即将重试…").replace("Deskflow is not running","键鼠共享未启动").replace("Deskflow is starting...","正在启动…").replace("Deskflow is stopping...","正在停止…"));
+  m_lblStatus->setText(QString(status).replace("Deskflow is connected",bridge::uiText("键鼠已连接")).replace("Deskflow is disconnected",bridge::uiText("键鼠已断开"))
+    .replace("Deskflow is waiting for clients",bridge::uiText("等待对方连接")).replace("Deskflow is connecting...",bridge::uiText("正在连接主机…"))
+    .replace("Deskflow will retry in a moment...",bridge::uiText("即将重试…")).replace("Deskflow is not running",bridge::uiText("键鼠共享未启动")).replace("Deskflow is starting...",bridge::uiText("正在启动…")).replace("Deskflow is stopping...",bridge::uiText("正在停止…")));
 #else
   m_lblStatus->setText(status);
 #endif
@@ -794,7 +805,7 @@ void MainWindow::applyConfig()
   ui->rbModeClient->setEnabled(!managed);
   ui->btnEditName->setEnabled(!managed);
   if (managed) {
-    const auto tip = tr("当前角色、主机地址和权限由安装目录中的 BridgeService.ini 管理。");
+    const auto tip = bridge::uiText("当前角色、主机地址和权限由安装目录中的 BridgeService.ini 管理。");
     ui->lineHostname->setToolTip(tip);
     ui->rbModeServer->setToolTip(tip);
     ui->rbModeClient->setToolTip(tip);
@@ -977,7 +988,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 #ifdef DESKFLOW_BRIDGE
   if(m_bridge && m_bridge->busy()){
-    if(QMessageBox::question(this,"文件正在传输","退出将中断当前任务，仍要退出吗？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes){
+    if(QMessageBox::question(this,bridge::uiText("文件正在传输"),bridge::uiText("退出将中断当前任务，仍要退出吗？"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes){
       event->ignore();return;
     }
   }
@@ -1079,7 +1090,7 @@ void MainWindow::coreProcessStateChanged(CoreProcessState state)
     connect(ui->btnToggleCore, &QPushButton::clicked, m_actionStopCore, &QAction::trigger, Qt::UniqueConnection);
 
 #ifdef DESKFLOW_BRIDGE
-    ui->btnToggleCore->setText("停止键鼠共享");
+    ui->btnToggleCore->setText(bridge::uiText("停止键鼠共享"));
     ui->btnToggleCore->setIcon(m_actionStopCore->icon());
 #else
     ui->btnToggleCore->setText(tr("&Stop"));
@@ -1096,7 +1107,7 @@ void MainWindow::coreProcessStateChanged(CoreProcessState state)
     connect(ui->btnToggleCore, &QPushButton::clicked, m_actionStartCore, &QAction::trigger, Qt::UniqueConnection);
 
 #ifdef DESKFLOW_BRIDGE
-    ui->btnToggleCore->setText("启动键鼠共享");
+    ui->btnToggleCore->setText(bridge::uiText("启动键鼠共享"));
     ui->btnToggleCore->setIcon(m_actionStartCore->icon());
 #else
     ui->btnToggleCore->setText(tr("&Start"));
@@ -1347,34 +1358,34 @@ void MainWindow::bridgeInitialize()
   logo->setPixmap(bridge::logo(28,devicePixelRatioF()));
   logo->setContentsMargins(8,2,14,2);
   menuBar()->setCornerWidget(logo,Qt::TopRightCorner);
-  setMinimumWidth(728);
+  setMinimumWidth(bridge::compactLanguage()?728:850);
   ui->lblIpAddresses->setWordWrap(true);
   ui->groupBox->setStyleSheet({});
-  ui->btnToggleLog->setToolTip("展开或收起运行日志");
-  ui->labelComputerName->setText("本机名称");
-  ui->lblIpAddresses->setText("本机地址   "+getIPAddresses());
-  ui->rbModeServer->setText("共享本机键鼠（主机）");
-  ui->rbModeClient->setText("使用对方键鼠（客户端）");
-  ui->btnConfigureServer->setText("屏幕布局与规则");
-  ui->btnEditName->setToolTip("编辑本机名称");
-  ui->btnSaveServerConfig->setToolTip("导出主机配置");
-  ui->m_pLabelServerName->setText("主机地址");
-  ui->lineHostname->setToolTip("输入主机名或 IP 地址");
-  ui->btnConnect->setText("连接");
-  ui->lblLog->setText("运行日志");
-  ui->btnApplySettings->setText("应用设置");
-  ui->btnToggleCore->setText("启动键鼠共享");
-  m_btnFingerprint->setToolTip("查看本机证书指纹");
-  m_actionSettings->setText("DeskTwirl 设置…");
-  m_actionStartCore->setText("启动键鼠共享");
-  m_actionStopCore->setText("停止键鼠共享");
-  m_actionMinimize->setText("最小化到托盘");
-  m_actionRestore->setText("打开 "+QApplication::applicationDisplayName());
-  m_actionQuit->setText("退出");
-  m_actionTrayQuit->setText("退出");
-  m_actionAbout->setText("关于 "+QApplication::applicationDisplayName());
-  m_actionClearSettings->setText("清除设置");
-  m_actionReportBug->setText("Deskflow 上游帮助");
+  ui->btnToggleLog->setToolTip(bridge::uiText("展开或收起运行日志"));
+  ui->labelComputerName->setText(bridge::uiText("本机名称"));
+  ui->lblIpAddresses->setText(bridge::uiText("本机地址   ")+getIPAddresses());
+  ui->rbModeServer->setText(bridge::uiText("共享本机键鼠（主机）"));
+  ui->rbModeClient->setText(bridge::uiText("使用对方键鼠（客户端）"));
+  ui->btnConfigureServer->setText(bridge::uiText("屏幕布局与规则"));
+  ui->btnEditName->setToolTip(bridge::uiText("编辑本机名称"));
+  ui->btnSaveServerConfig->setToolTip(bridge::uiText("导出主机配置"));
+  ui->m_pLabelServerName->setText(bridge::uiText("主机地址"));
+  ui->lineHostname->setToolTip(bridge::uiText("输入主机名或 IP 地址"));
+  ui->btnConnect->setText(bridge::uiText("连接"));
+  ui->lblLog->setText(bridge::uiText("运行日志"));
+  ui->btnApplySettings->setText(bridge::uiText("应用设置"));
+  ui->btnToggleCore->setText(bridge::uiText("启动键鼠共享"));
+  m_btnFingerprint->setToolTip(bridge::uiText("查看本机证书指纹"));
+  m_actionSettings->setText(bridge::uiText("DeskTwirl 设置…"));
+  m_actionStartCore->setText(bridge::uiText("启动键鼠共享"));
+  m_actionStopCore->setText(bridge::uiText("停止键鼠共享"));
+  m_actionMinimize->setText(bridge::uiText("最小化到托盘"));
+  m_actionRestore->setText(bridge::uiText("打开 ")+QApplication::applicationDisplayName());
+  m_actionQuit->setText(bridge::uiText("退出"));
+  m_actionTrayQuit->setText(bridge::uiText("退出"));
+  m_actionAbout->setText(bridge::uiText("关于 ")+QApplication::applicationDisplayName());
+  m_actionClearSettings->setText(bridge::uiText("清除设置"));
+  m_actionReportBug->setText(bridge::uiText("Deskflow 上游帮助"));
   m_actionStartCore->setIcon(bridge::symbol("start"));
   m_actionStopCore->setIcon(bridge::symbol("stop"));
   m_actionQuit->setIcon(bridge::symbol("exit"));
@@ -1384,8 +1395,8 @@ void MainWindow::bridgeInitialize()
   m_actionReportBug->setIcon(bridge::symbol("external"));
   m_actionClearSettings->setIcon(bridge::symbol("retry"));
   auto menus=menuBar()->actions();
-  if(menus.size()>=3){menus[0]->setText("文件");menus[1]->setText("设置");menus[2]->setText("帮助");}
-  auto menu=new QMenu("互传",this);
+  if(menus.size()>=3){menus[0]->setText(bridge::uiText("文件"));menus[1]->setText(bridge::uiText("设置"));menus[2]->setText(bridge::uiText("帮助"));}
+  auto menu=new QMenu(bridge::uiText("互传"),this);
   menu->menuAction()->setProperty("bridgeGlyph","transfer");
   menuBar()->insertMenu(menus.at(1),menu);
   m_bridge=new bridge::Panel(ui->topLevelWidget,m_trayIcon);
@@ -1408,17 +1419,17 @@ void MainWindow::bridgeInitialize()
     w->layout()->setContentsMargins(0,0,0,0);w->layout()->setSpacing(10);
   }
   ui->widgetModeSelection->layout()->setSpacing(18);
-  ui->rbModeServer->setText("共享本机键鼠");ui->rbModeClient->setText("使用对方键鼠");
+  ui->rbModeServer->setText(bridge::uiText("共享本机键鼠"));ui->rbModeClient->setText(bridge::uiText("使用对方键鼠"));
   ui->btnSaveServerConfig->setObjectName("softTool");ui->btnSaveServerConfig->setFixedSize(36,32);
   ui->btnSaveServerConfig->setIconSize(QSize(16,16));
   ui->btnSaveServerConfig->setStyleSheet("padding: 1px;");
-  ui->m_pLabelServerName->setText("主机");
+  ui->m_pLabelServerName->setText(bridge::uiText("主机"));
   ui->lineHostname->setMinimumWidth(115);ui->lineHostname->setMaximumWidth(260);
   ui->btnConfigureServer->setIcon(bridge::symbol("gear"));
-  ui->btnConfigureServer->setText("屏幕布局与规则");
+  ui->btnConfigureServer->setText(bridge::uiText("屏幕布局与规则"));
   ui->btnToggleCore->setObjectName("Stop");
-  ui->btnToggleCore->setToolTip("启动或停止键鼠共享，文件连接也会随之变化");
-  ui->btnApplySettings->setText("应用");
+  ui->btnToggleCore->setToolTip(bridge::uiText("启动或停止键鼠共享，文件连接也会随之变化"));
+  ui->btnApplySettings->setText(bridge::uiText("应用"));
   controls->addWidget(ui->widgetModeSelection);controls->addStretch();controls->addWidget(ui->widgetModeOptions);
   modes->setContentsMargins(18,6,18,12);
   modes->setSpacing(8);
@@ -1426,16 +1437,19 @@ void MainWindow::bridgeInitialize()
   auto divider=new QFrame(ui->groupBox);divider->setObjectName("Line");divider->setFixedHeight(1);
   modes->addWidget(divider);modes->addLayout(controls);
   ui->widget->hide();ui->lblIpAddresses->hide();
-  auto appearance=menus.at(1)->menu()->addAction(bridge::symbol("tune"),"个性化…");
+  auto appearance=menus.at(1)->menu()->addAction(bridge::symbol("tune"),bridge::uiText("个性化…"));
   connect(appearance,&QAction::triggered,this,[this]{m_bridge->personalize();});
   menus.at(1)->menu()->addSeparator();
-  auto identity=menus.at(1)->menu()->addAction("本机名称与全部 IP 地址");
+  auto identity=menus.at(1)->menu()->addAction(bridge::uiText("本机名称与全部 IP 地址"));
   identity->setCheckable(true);
   connect(identity,&QAction::toggled,this,[this](bool on){
     ui->widget->setVisible(on); ui->lblIpAddresses->setVisible(on);
-    if(on)ui->lblIpAddresses->setText("本机地址    "+getIPAddresses());
+    if(on)ui->lblIpAddresses->setText(bridge::uiText("本机地址    ")+getIPAddresses());
   });
-  auto diag=menus.at(2)->menu()->addAction(bridge::symbol("signal"),"连接诊断");
+  auto diag=menus.at(2)->menu()->addAction(bridge::symbol("signal"),bridge::uiText("连接诊断"));
+  auto updates=menus.at(2)->menu()->addAction(bridge::symbol("retry"),bridge::uiText("检查更新…"));
+  m_trayIcon->contextMenu()->insertAction(m_actionTrayQuit,updates);
+  connect(updates,&QAction::triggered,this,[this]{bridge::showUpdates(this);});
   connect(diag,&QAction::triggered,this,[this]{m_bridge->details(2);});
   ui->frameLog->layout()->setContentsMargins(0,0,0,0);
   ui->frameLog->setFrameShape(QFrame::NoFrame);
@@ -1443,10 +1457,10 @@ void MainWindow::bridgeInitialize()
   auto logFont=bridge::typeface(12);
   logFont.setFamilies({"Consolas","Microsoft YaHei UI"});
   ui->textLog->setFont(logFont);ui->textLog->setMinimumHeight(100);
-  ui->textLog->setPlaceholderText("等待新的键鼠和连接事件…");
+  ui->textLog->setPlaceholderText(bridge::uiText("等待新的键鼠和连接事件…"));
   ui->statusBar->setMinimumHeight(34);
   m_lblStatus->setStyleSheet("font-size:12px;padding-left:3px;");
-  auto info=new QPushButton(bridge::symbol("signal"),"连接诊断",ui->statusBar);
+  auto info=new QPushButton(bridge::symbol("signal"),bridge::uiText("连接诊断"),ui->statusBar);
   info->setObjectName("Quiet");info->setCursor(Qt::PointingHandCursor);
   connect(info,&QPushButton::clicked,this,[this]{m_bridge->details(2);});
   ui->statusBar->addPermanentWidget(info);
@@ -1454,6 +1468,7 @@ void MainWindow::bridgeInitialize()
     QTimer::singleShot(380,this,[this]{
       m_bridge->personalize();
       m_bridge->showPreviewPages();
+      bridge::showUpdates(this);
       SettingsDialog dialog(this,m_serverConfig,m_coreProcess);
       dialog.setAttribute(Qt::WA_DontShowOnScreen,true);dialog.show();
       const auto dir=QCoreApplication::applicationDirPath();

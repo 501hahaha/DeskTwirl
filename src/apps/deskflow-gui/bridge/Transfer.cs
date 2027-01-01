@@ -56,7 +56,7 @@ internal static partial class Pair {
     static Action<int> BytesOnWire=delegate{};
     static Action<long,long,string> Progress = delegate {};
     static void Require(bool b, string s) { if (!b) throw new InvalidDataException(s); }
-    static void StopIfCanceled(){if(exiting)throw new OperationCanceledException("程序正在退出。");}
+    static void StopIfCanceled(){if(exiting)throw new OperationCanceledException(UiText.Get("程序正在退出。"));}
     static string Size(long n) {
         if(n < 1024) return n+" B";
         if(n < 1048576) return (n/1024.0).ToString("0.#")+" KiB";
@@ -65,7 +65,7 @@ internal static partial class Pair {
     }
     static string Extended(string p) { return p.StartsWith(@"\\?\") ? p : @"\\?\"+p; }
     static void NoLink(string path) {
-        Require((File.GetAttributes(path)&FileAttributes.ReparsePoint)==0, "不跟随链接、联接或云占位文件，请先复制到普通文件夹。\n"+path);
+        Require((File.GetAttributes(path)&FileAttributes.ReparsePoint)==0, UiText.Get("不跟随链接、联接或云占位文件，请先复制到普通文件夹。\n")+path);
     }
     static void UserDirectory(string path) {
         if (!Directory.Exists(path)) {
@@ -79,17 +79,17 @@ internal static partial class Pair {
     }
     static void CheckName(string s) {
         Require(s.Length>0 && !s.EndsWith(".") && !s.EndsWith(" ") && s.IndexOfAny(Path.GetInvalidFileNameChars())<0 &&
-            !Regex.IsMatch(s,@"^(CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³]|CONIN\$|CONOUT\$) *(?:\.|$)",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant), "不支持的文件名 "+s);
+            !Regex.IsMatch(s,@"^(CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³]|CONIN\$|CONOUT\$) *(?:\.|$)",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant), UiText.Get("不支持的文件名 ")+s);
     }
     static string[] Sources(string[] files) {
-        Require(files.Length>0, "请先在资源管理器选中文件或文件夹。");
+        Require(files.Length>0, UiText.Get("请先在资源管理器选中文件或文件夹。"));
         var roots=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         return files.Select(s=>{
             var p=Path.GetFullPath(s).TrimEnd('\\');
-            Require(p.Length>3 && p[1]==':' && p[2]=='\\' && new DriveInfo(p.Substring(0,1)).DriveType!=DriveType.Network,"请选择本机磁盘里的文件或文件夹。");
-            Require(!p.StartsWith(Inbox+"\\",StringComparison.OrdinalIgnoreCase) && !p.Equals(Inbox,StringComparison.OrdinalIgnoreCase), "请将收件箱里的文件移到其他目录后再回传。");
+            Require(p.Length>3 && p[1]==':' && p[2]=='\\' && new DriveInfo(p.Substring(0,1)).DriveType!=DriveType.Network,UiText.Get("请选择本机磁盘里的文件或文件夹。"));
+            Require(!p.StartsWith(Inbox+"\\",StringComparison.OrdinalIgnoreCase) && !p.Equals(Inbox,StringComparison.OrdinalIgnoreCase), UiText.Get("请将收件箱里的文件移到其他目录后再回传。"));
             NoLink(Extended(p));
-            Require(roots.Add(Path.GetFileName(p)), "选中的顶层项目同名，请分开传送。");
+            Require(roots.Add(Path.GetFileName(p)), UiText.Get("选中的顶层项目同名，请分开传送。"));
             return p;
         }).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase).ToArray();
     }
@@ -109,10 +109,10 @@ internal static partial class Pair {
             Walk(list,f,rel+"\\"+Path.GetFileName(f));
     }
     static byte[] ReadN(BinaryReader r,int n) {
-        var b=r.ReadBytes(n); if(b.Length!=n) throw new EndOfStreamException("连接中断"); return b;
+        var b=r.ReadBytes(n); if(b.Length!=n) throw new EndOfStreamException(UiText.Get("连接中断")); return b;
     }
     static string ReceiveText(BinaryReader r) {
-        int size=r.ReadInt32(); Require(size>0 && size<=131072,"传输路径过长或无效"); return Utf.GetString(ReadN(r,size));
+        int size=r.ReadInt32(); Require(size>0 && size<=131072,UiText.Get("传输路径过长或无效")); return Utf.GetString(ReadN(r,size));
     }
     static void SendText(BinaryWriter w,string s) {var b=Utf.GetBytes(s);w.Write(b.Length);w.Write(b);}
     static void DigestPrefix(FileStream file,HashAlgorithm hash,long len) {
@@ -124,7 +124,7 @@ internal static partial class Pair {
         NoLink(job);
         var paths=Sources(File.ReadAllLines(job,Utf));
         var items=new List<Item>();
-        ShowStatus("正在清点文件和空目录…");
+        ShowStatus(UiText.Get("正在清点文件和空目录…"));
         foreach(var p in paths) Walk(items,Extended(p),Path.GetFileName(p));
         long total=items.Where(i=>i.Bytes>=0).Sum(i=>i.Bytes),done=0;
         var stamp=File.GetLastWriteTimeUtc(job);
@@ -132,7 +132,7 @@ internal static partial class Pair {
         string batch=stamp.ToLocalTime().ToString("yyyyMMdd-HHmmss")+"-"+id.Substring(0,12);
         w.Write((byte)1); SendText(w,batch);w.Write(total);w.Write(items.Count);w.Flush();
         byte state=r.ReadByte();
-        Require(state==1 || state==2,"接收端没有就绪。");
+        Require(state==1 || state==2,UiText.Get("接收端没有就绪。"));
         if(state==1) {
             foreach(var it in items) {
                 StopIfCanceled();
@@ -140,11 +140,11 @@ internal static partial class Pair {
                 if(it.Bytes<0)continue;
                 w.Flush();
                 long offset=r.ReadInt64();
-                Require(offset>=0 && offset<=it.Bytes,"续传位置异常。");
+                Require(offset>=0 && offset<=it.Bytes,UiText.Get("续传位置异常。"));
                 using (var file=new FileStream(it.PathName,FileMode.Open,FileAccess.Read,FileShare.Read,131072,FileOptions.SequentialScan))
                 using (var h=SHA256.Create()) {
-                    Require(file.Length==it.Bytes && File.GetLastWriteTimeUtc(it.PathName).Ticks==it.Time,"源文件发生变化，请重试。\n"+it.Rel);
-                    if (offset>0) {ShowStatus("正在复核已传的 "+Size(offset)+" …"); DigestPrefix(file,h,offset);}
+                    Require(file.Length==it.Bytes && File.GetLastWriteTimeUtc(it.PathName).Ticks==it.Time,UiText.Get("源文件发生变化，请重试。\n")+it.Rel);
+                    if (offset>0) {ShowStatus(UiText.Get("正在复核已传的 ")+Size(offset)+" …"); DigestPrefix(file,h,offset);}
                     done+=offset;
                     long left=it.Bytes-offset;
                     Progress(done,total,it.Rel);
@@ -153,7 +153,7 @@ internal static partial class Pair {
                         int n=(int)Math.Min(left,fast?window.NextFrame(r):Buffer.Length);
                         for(int used=0;used<n;){
                             int take=file.Read(Buffer,used,n-used);
-                            if(take==0)throw new IOException("读取源文件中断。");
+                            if(take==0)throw new IOException(UiText.Get("读取源文件中断。"));
                             used+=take;
                         }
                         h.TransformBlock(Buffer,0,n,null,0);
@@ -166,24 +166,24 @@ internal static partial class Pair {
                     Finish(h);w.Write(h.Hash);
                 }
             }
-            w.Flush(); Require(r.ReadByte()==3,"对方没有确认收件。");
+            w.Flush(); Require(r.ReadByte()==3,UiText.Get("对方没有确认收件。"));
         }
         File.Delete(job);
         return batch;
     }
     static string ReceiveOne(BinaryReader r,BinaryWriter w,bool fast=false) {
         var batch=ReceiveText(r);
-        Require(Regex.IsMatch(batch,@"\A[0-9]{8}-[0-9]{6}-[A-F0-9]{12}\z"),"批次名无效。");
+        Require(Regex.IsMatch(batch,@"\A[0-9]{8}-[0-9]{6}-[A-F0-9]{12}\z"),UiText.Get("批次名无效。"));
         long total=r.ReadInt64(),done=0;
         int count=r.ReadInt32();
-        Require(total>=0 && count>0,"批次信息无效。");
+        Require(total>=0 && count>0,UiText.Get("批次信息无效。"));
         UserDirectory(Inbox);
         string dest=Path.Combine(Inbox,batch);
         var temp=Extended(dest+".接收中");
         if (Directory.Exists(dest)) {
             NoLink(dest); w.Write((byte)2);w.Flush();return dest;
         }
-        if (!Directory.Exists(temp) && new DriveInfo(Path.GetPathRoot(Inbox)).AvailableFreeSpace - 1048576L < total) throw new InvalidOperationException("收件箱所在磁盘可用空间不足。需要 "+Size(total)+"。");
+        if (!Directory.Exists(temp) && new DriveInfo(Path.GetPathRoot(Inbox)).AvailableFreeSpace - 1048576L < total) throw new InvalidOperationException(UiText.Get("收件箱所在磁盘可用空间不足。需要 ")+Size(total)+"。");
         Directory.CreateDirectory(temp);NoLink(temp);
         var dirs=new List<Item>();
         var validDirs=new HashSet<string>(StringComparer.OrdinalIgnoreCase){temp};
@@ -194,7 +194,7 @@ internal static partial class Pair {
             var rel=ReceiveText(r);long len=r.ReadInt64(), ticks=r.ReadInt64();
             foreach(var part in rel.Split('\\')) CheckName(part);
             string p=Path.GetFullPath(Path.Combine(temp,rel));
-            Require(validDirs.Contains(Path.GetDirectoryName(p)) && seen.Add(p) && len>=-1 && len<=total-done,"无效或重复的相对路径。");
+            Require(validDirs.Contains(Path.GetDirectoryName(p)) && seen.Add(p) && len>=-1 && len<=total-done,UiText.Get("无效或重复的相对路径。"));
             if(len==-1) {
                 Directory.CreateDirectory(p);NoLink(p);validDirs.Add(p);
                 dirs.Add(new Item{PathName=p,Time=ticks});continue;
@@ -204,10 +204,10 @@ internal static partial class Pair {
             using (var file=new FileStream(p,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None,131072,FileOptions.SequentialScan))
             using (var h=SHA256.Create()) {
                 long offset=file.Length;
-                Require(offset<=len,"临时文件异常，请移走对应的接收中目录。");
-                if((i%128==0 || len>1048576) && new DriveInfo(Path.GetPathRoot(Inbox)).AvailableFreeSpace - 1048576L < len-offset)throw new InvalidOperationException("收件箱所在磁盘空间不足，请释放空间后重试。");
+                Require(offset<=len,UiText.Get("临时文件异常，请移走对应的接收中目录。"));
+                if((i%128==0 || len>1048576) && new DriveInfo(Path.GetPathRoot(Inbox)).AvailableFreeSpace - 1048576L < len-offset)throw new InvalidOperationException(UiText.Get("收件箱所在磁盘空间不足，请释放空间后重试。"));
                 w.Write(offset);w.Flush();
-                if(offset>0){ ShowStatus("正在复核已收的 "+Size(offset)+" …"); DigestPrefix(file,h,offset); }
+                if(offset>0){ ShowStatus(UiText.Get("正在复核已收的 ")+Size(offset)+" …"); DigestPrefix(file,h,offset); }
                 long left=len-offset; done+=offset;
                 int frameLeft=0;
                 Progress(done,total,rel);
@@ -215,7 +215,7 @@ internal static partial class Pair {
                     StopIfCanceled();
                     if(fast && frameLeft==0)frameLeft=SendWindow.ReadFrame(r,left);
                     int n=r.Read(Buffer,0,(int)Math.Min(left,fast?frameLeft:Buffer.Length));
-                    if(n==0)throw new EndOfStreamException("连接中断");
+                    if(n==0)throw new EndOfStreamException(UiText.Get("连接中断"));
                     file.Write(Buffer,0,n);h.TransformBlock(Buffer,0,n,null,0);
                     left-=n;done+=n;BytesOnWire(n); Progress(done,total,rel);
                     if(fast && (frameLeft-=n)==0){
@@ -225,10 +225,10 @@ internal static partial class Pair {
                 Finish(h); ok=ReadN(r,32).SequenceEqual(h.Hash);
                 if(!ok)file.SetLength(0);
             }
-            if(!ok)throw new IOException("校验未通过，文件将重新传送。\n"+rel);
+            if(!ok)throw new IOException(UiText.Get("校验未通过，文件将重新传送。\n")+rel);
             File.SetLastWriteTimeUtc(p,new DateTime(ticks,DateTimeKind.Utc));
         }
-        Require(done==total,"接收字节数不符。");
+        Require(done==total,UiText.Get("接收字节数不符。"));
         dirs.Reverse();
         foreach(var d in dirs)Directory.SetLastWriteTimeUtc(d.PathName,new DateTime(d.Time,DateTimeKind.Utc));
         Directory.Move(temp,Extended(dest));

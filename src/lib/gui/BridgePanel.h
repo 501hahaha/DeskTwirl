@@ -29,6 +29,7 @@ bool preview();
 bool hasServiceCore(bool server);
 QString serviceDirectory();
 void initAppearance();
+void showUpdates(QWidget *parent);
 class Devices;
 class LatencyPlot;
 

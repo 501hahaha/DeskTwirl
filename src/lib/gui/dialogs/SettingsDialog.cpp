@@ -37,8 +37,8 @@ SettingsDialog::SettingsDialog(QWidget *parent, const IServerConfig &serverConfi
 
   ui->setupUi(this);
 #ifdef DESKFLOW_BRIDGE
-  ui->cbElevateDaemon->setToolTip("主机持续使用系统权限可能让反向拖放停在屏幕边缘。建议只在登录和 UAC 时使用系统权限。");
-  ui->cbStopOnDeskSwitch->setToolTip("跨屏拖放推荐模式。切换到安全桌面时键鼠可能短暂重连。");
+  ui->cbElevateDaemon->setToolTip(bridge::uiText("主机持续使用系统权限可能让反向拖放停在屏幕边缘。建议只在登录和 UAC 时使用系统权限。"));
+  ui->cbStopOnDeskSwitch->setToolTip(bridge::uiText("跨屏拖放推荐模式。切换到安全桌面时键鼠可能短暂重连。"));
 #endif
 
   ui->comboTlsKeyLength->setItemIcon(0, QIcon::fromTheme(QIcon::ThemeIcon::SecurityLow));
@@ -203,6 +203,12 @@ void SettingsDialog::accept()
     mode = Settings::ProcessMode::Desktop;
   Settings::setValue(Settings::Core::ProcessMode, mode);
 
+#ifdef DESKFLOW_BRIDGE
+  if(!bridge::preview()){
+    bridge::call(28,ui->language->currentData().toString());
+    bridge::call(30,ui->autoUpdates->isChecked()?"1":"0");
+  }
+#endif
   QDialog::accept();
 }
 
@@ -292,7 +298,7 @@ void SettingsDialog::updateKeyLengthOnFile(const QString &path)
     length=ssl.getCertKeyLength(path);
   } catch(const std::exception &e) {
     qWarning("certificate information unavailable: %s",e.what());
-    ui->lblTlsCertInfo->setToolTip(tr("无法读取证书，请检查文件和格式。"));
+    ui->lblTlsCertInfo->setToolTip(bridge::uiText("无法读取证书，请检查文件和格式。"));
     ui->lblTlsCertInfo->setPixmap(QIcon::fromTheme("security-low").pixmap(24,24));
     return;
   }
@@ -360,7 +366,7 @@ void SettingsDialog::updateControls()
   ui->securityFields->setEnabled(!managed);
 #endif
   if (Settings::isNativeMode() && serviceChecked) {
-    const auto tip=tr("Windows 服务的连接和权限由管理员安装的 BridgeService.ini 管理。");
+    const auto tip=bridge::uiText("Windows 服务的连接和权限由管理员安装的 BridgeService.ini 管理。");
     for (QWidget *widget : QList<QWidget *>{ui->sbPort,ui->lineInterface,ui->cbElevateDaemon,
           ui->cbStopOnDeskSwitch,ui->groupSecurity,ui->cbLanguageSync,ui->cbScrollDirection}) {
       widget->setEnabled(false);

@@ -26,6 +26,7 @@ try {
     }
     foreach ($test in @(
         @('LocalTransferCheck','TransferChecks','BRIDGE_ISOLATED_TEST'),
+        @('UpdateCheck','UpdateChecks','BRIDGE_ISOLATED_TEST'),
         @('ClipboardCheck','ClipChecks','BRIDGE_ISOLATED_TEST,BRIDGE_CLIPBOARD_TEST'),
         @('DragMotionCheck','DragCheck','BRIDGE_ISOLATED_TEST')
     )) {
@@ -34,7 +35,7 @@ try {
             $flags += ',BRIDGE_LARGE_FILE_TEST'
         }
         Copy-Item -LiteralPath "$src\DeskflowBridge.exe.config" -Destination "$qa\$name.exe.config"
-        & $csc /nologo /codepage:65001 /utf8output /platform:x64 /target:exe /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll "/define:$flags" "/main:Pair.$entry" "/out:$qa\$name.exe" @sourceFiles "$PSScriptRoot\$name.cs"
+        & $csc /nologo /codepage:65001 /utf8output /platform:x64 /target:exe /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll /r:System.IO.Compression.dll /r:System.Web.Extensions.dll /r:System.ServiceProcess.dll "/define:$flags" "/main:Pair.$entry" "/out:$qa\$name.exe" @sourceFiles "$PSScriptRoot\$name.cs"
         if ($LASTEXITCODE) { throw "Compilation failed for $name" }
         & "$qa\$name.exe"
         if ($LASTEXITCODE) { throw "$name failed" }

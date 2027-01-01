@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-2027 Windows fork contributors
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 #pragma once
+#include "BridgeText.h"
 #include <QApplication>
 #include <QCheckBox>
 #include <QDateTime>
@@ -179,7 +180,7 @@ public:
   bool localLeft=true,keys=false,connected=false,active=false;
   std::function<void()> inspect;
   Devices(QWidget *p):QWidget(p){setMinimumHeight(102);setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
-    setCursor(Qt::PointingHandCursor);setAccessibleName("查看两台电脑的连接详情");setToolTip("查看连接、延迟和诊断信息");setFocusPolicy(Qt::StrongFocus);}
+    setCursor(Qt::PointingHandCursor);setAccessibleName(bridge::uiText("查看两台电脑的连接详情"));setToolTip(bridge::uiText("查看连接、延迟和诊断信息"));setFocusPolicy(Qt::StrongFocus);}
   QSize sizeHint()const override{return {640,106};}
 protected:
   void mouseReleaseEvent(QMouseEvent *e)override{if(e->button()==Qt::LeftButton && rect().contains(e->pos())&&inspect)inspect();}
@@ -193,7 +194,7 @@ protected:
       int label=x+mw+12,span=side-mw-22;
       drawMonitor(p,QRectF(x,12,mw,mw*.78),i,keys||here);
       p.setFont(typeface(12,500));p.setPen(here?accent():muted());
-      p.drawText(QRect(label,10,span,18),Qt::AlignVCenter,QString(here?"本机":"对端")+(i?"  ·  客户端":"  ·  主机"));
+      p.drawText(QRect(label,10,span,18),Qt::AlignVCenter,QString(here?bridge::uiText("本机"):bridge::uiText("对端"))+(i?bridge::uiText("  ·  客户端"):bridge::uiText("  ·  主机")));
       p.setPen(ink());p.setFont(typeface(width()<720?14:15,600));
       p.drawText(QRect(label,29,span,23),Qt::AlignVCenter,p.fontMetrics().elidedText(names[i],Qt::ElideMiddle,span));
       p.setFont(typeface(12));p.setPen(muted());
@@ -210,7 +211,7 @@ protected:
     p.setPen(Qt::NoPen);p.drawEllipse(QPoint(mid,41),17,17);
     symbol(connected?"transfer":"signal",wire).paint(&p,mid-10,31,20,20);
     p.setPen(muted());p.setFont(typeface(12,500));p.drawText(QRect(mid-cw/2,62,cw,19),Qt::AlignCenter,
-      connected?latency:(keys?"仅键鼠":"等待连接"));
+      connected?latency:(keys?bridge::uiText("仅键鼠"):bridge::uiText("等待连接")));
     if(hasFocus()){p.setBrush(Qt::NoBrush);p.setPen(QPen(accent(),1,Qt::DotLine));p.drawRoundedRect(rect().adjusted(1,1,-2,-2),5,5);}
   }
 };

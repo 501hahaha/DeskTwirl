@@ -2,7 +2,7 @@
 
 ## 上游与修改范围
 
-本源码以 [Deskflow](https://github.com/deskflow/deskflow) 的 [v1.21.2](https://github.com/deskflow/deskflow/tree/daa095461d4c909a40e84becd1e09a8718f6dcc2) 为基线，完整提交号为 `daa095461d4c909a40e84becd1e09a8718f6dcc2`。上游保留的作者、版权、历史项目名称和许可说明继续适用。本分支原开发名为 Deskflow Bridge。Windows 前端和原生组件均采用 DeskTwirl 1.6.0 产品版本。
+本源码以 [Deskflow](https://github.com/deskflow/deskflow) 的 [v1.21.2](https://github.com/deskflow/deskflow/tree/daa095461d4c909a40e84becd1e09a8718f6dcc2) 为基线，完整提交号为 `daa095461d4c909a40e84becd1e09a8718f6dcc2`。上游保留的作者、版权、历史项目名称和许可说明继续适用。本分支原开发名为 Deskflow Bridge。Windows 前端和原生组件均采用 DeskTwirl 1.7.0 产品版本。
 
 Windows 分支贡献者于 2026-12-31 至 2027-01-01 修改了此版本。原生代码中的改动标注了修改日期，新增文件的许可由文件头或 [REUSE.toml](REUSE.toml) 记录。发布预览不继承私人开发仓库的提交记录。
 
@@ -14,6 +14,10 @@ Windows 分支贡献者于 2026-12-31 至 2027-01-01 修改了此版本。原生
 | 构建和测试 | 调整 CMake、资源、Windows 路径编码并增加 [Windows 测试与打包工具](bridge-windows)。源码预览去掉原设备专用的 SSH 回退、迁移安装器、真实配对和现场记录，移除上游 CI 与发布凭据引用，更新入口文档和忽略规则。 |
 
 2027-01-01，Windows 界面重做了[设置表单](src/lib/gui/dialogs/DeskTwirlSettings.h)、[关于与致谢](src/lib/gui/dialogs/AboutDialog.cpp)和[拖放样式选择](src/lib/gui/BridgePanel.cpp)。设置继续使用原有键名。预览界面不再通过主窗口的启动步骤创建证书。
+
+## 1.7.0
+
+2027-01-01，DeskTwirl 贡献者增加五语界面、GitHub Releases 更新检查、签名包验证与回退、发布工具及测试。Windows 版使用 Qt Base 6.9.0 和 Qt SVG 6.9.0 的 GPL 第 2 版许可选项、OpenSSL 3.5.10、CLI11 2.4.2 和 toml++ 3.4.0。对应版本的项目源码、依赖源码、构建与安装脚本可从[同一版本发布页](https://github.com/501hahaha/DeskTwirl/releases/tag/v1.7.0)获取。运行包附带 LICENSE、LICENSES、OpenSSL 许可和 THIRD-PARTY.txt。
 
 ## 1.6.0 开发版
 
@@ -41,5 +45,5 @@ Windows 构建保留原生组件名、服务名、配置目录、注册表键及
 - 程序整体沿用 [GNU General Public License 第 2 版](LICENSE)（`GPL-2.0-only`）。受 [OpenSSL 例外](LICENSES/LicenseRef-OpenSSL-Exception.txt) 覆盖的文件延续该例外。新增桥接代码按文件标注使用相同许可和例外。本分支保留并延续上游相关文件的 OpenSSL 例外。该例外不延伸到其他依赖。本文记录归属和变更，未改写 GPL 正文。
 - 原有代码及素材按各自的 SPDX 标识保留。构建文件和项目文档等按标注使用 [MIT](LICENSES/MIT.txt)，部分 KDE Breeze 图标使用 [LGPL-2.1-only](LICENSES/LGPL-2.1-only.txt)，Deskflow 应用图标另有 GPL 标注。请保留原版权声明、许可及适用例外。
 - 该源码包不含编译好的 Qt、OpenSSL 或 Windows 运行库。CMake 可取得 CLI11、toml++ 头文件。构建依赖、编译进程序的代码与随包分发的动态库需要按实际版本分别核对许可。OpenSSL 例外的适用范围见其原文。
-- 分发修改后的程序时请保留修改标识和日期。若发布二进制，按 [GPL 第 2、3 条](https://github.com/deskflow/deskflow/blob/v1.21.2/LICENSE) 提供许可和相应的完整可机读源码，包括适用的构建与安装脚本，同时落实实际捆绑依赖的分发义务。此预览仅发布源码。
+- 分发修改后的程序时请保留修改标识和日期。若发布二进制，按 [GPL 第 2、3 条](https://github.com/deskflow/deskflow/blob/v1.21.2/LICENSE) 提供许可和相应的完整可机读源码，包括适用的构建与安装脚本，同时落实实际捆绑依赖的分发义务。
 - 程序按各许可中的免责条款提供。安全修复与实测结果有明确范围，无法保证所有设备和网络条件下的行为。

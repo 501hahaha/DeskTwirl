@@ -65,23 +65,23 @@ internal static partial class Pair {
         var data=GCHandle.Alloc(pem,GCHandleType.Pinned);
         try{
             bio=BIO_new_mem_buf(data.AddrOfPinnedObject(),pem.Length);
-            if(bio==z)throw new InvalidDataException("无法载入证书。");
+            if(bio==z)throw new InvalidDataException(UiText.Get("无法载入证书。"));
             key=PEM_read_bio_PrivateKey(bio,z,z,z);
             BIO_free(bio);bio=z;
             bio=BIO_new_mem_buf(data.AddrOfPinnedObject(),pem.Length);
-            if(bio==z)throw new InvalidDataException("无法载入证书。");
+            if(bio==z)throw new InvalidDataException(UiText.Get("无法载入证书。"));
             cert=PEM_read_bio_X509(bio,z,z,z);
-            if(key==z||cert==z)throw new InvalidDataException("无法读取本机键鼠证书。");
+            if(key==z||cert==z)throw new InvalidDataException(UiText.Get("无法读取本机键鼠证书。"));
             string pwd=Guid.NewGuid().ToString("N");
             bundle=PKCS12_create(pwd,"Deskflow",key,cert,z,0,0,0,0,0);
-            if(bundle==z)throw new InvalidDataException("无法加载本机 TLS 身份。");
+            if(bundle==z)throw new InvalidDataException(UiText.Get("无法加载本机 TLS 身份。"));
             int len=EncodedSize(bundle,z);
-            if(len<=0)throw new InvalidDataException("证书数据无效。");
+            if(len<=0)throw new InvalidDataException(UiText.Get("证书数据无效。"));
             pfx=new byte[len];
             var bytes=GCHandle.Alloc(pfx,GCHandleType.Pinned);
             try{
                 var ptr=bytes.AddrOfPinnedObject();
-                if(i2d_PKCS12(bundle,ref ptr)!=len)throw new InvalidDataException("无法导入 TLS 身份。");
+                if(i2d_PKCS12(bundle,ref ptr)!=len)throw new InvalidDataException(UiText.Get("无法导入 TLS 身份。"));
                 return new X509Certificate2(pfx,pwd,X509KeyStorageFlags.UserKeySet);
             }finally{bytes.Free();}
         }finally{
@@ -104,7 +104,7 @@ internal static partial class Pair {
                 else secure.AuthenticateAsClient("Deskflow",new X509CertificateCollection{own},SslProtocols.Tls12,false);
             }
             if(!secure.IsEncrypted||!secure.IsMutuallyAuthenticated||!Pinned(secure.RemoteCertificate,expected))
-                throw new AuthenticationException("未能确认文件通道两端身份。");
+                throw new AuthenticationException(UiText.Get("未能确认文件通道两端身份。"));
             return secure;
         }catch{secure.Dispose();throw;}
     }
@@ -211,9 +211,9 @@ internal static partial class Pair {
         return tls;
     }
     internal static SslStream LanStream(bool receive,string role){
-        if (!Lan || receive != Peer) throw new AuthenticationException("未配置此电脑的文件传输。");
+        if (!Lan || receive != Peer) throw new AuthenticationException(UiText.Get("未配置此电脑的文件传输。"));
         var own=identity.Value;
-        if(!Pinned(own,receive?profile.ClientPin:profile.ServerPin))throw new AuthenticationException("本机键鼠证书不匹配。");
+        if(!Pinned(own,receive?profile.ClientPin:profile.ServerPin))throw new AuthenticationException(UiText.Get("本机键鼠证书不匹配。"));
         Stream stream=null;
         try{
             if(receive){

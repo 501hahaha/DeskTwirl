@@ -1,6 +1,14 @@
 # DeskTwirl · Windows x64 构建与本地配置
 
-DeskTwirl 包含 Windows 桌面界面、键鼠共享核心和文件传输代理。服务模式另需管理员配置后台服务。当前版本提供源码与配置示例，尚未提供一键配对或通用安装器。
+DeskTwirl 包含 Windows 桌面界面、键鼠共享核心和文件传输代理。服务模式另需管理员配置后台服务。运行包需要 Windows x64、.NET Framework 4.8 和 Microsoft Visual C++ 2015–2022 x64 运行库。首次使用请解压至独立可写目录。请勿直接在压缩包中运行。
+
+## 语言和版本更新
+
+「设置 → DeskTwirl 设置 → 常规」提供五种界面语言及跟随系统选项。保存后重启界面生效。可用 `--preview --light --language=en` 在独立目录测试预览，语言代码为 `zh-CN`、`zh-TW`、`en`、`ja` 或 `ko`。
+
+「帮助 → 检查更新」和托盘中的同名入口访问本项目的 GitHub Releases。可在常规设置中启用启动检查。只有用户确认后才会下载和安装，忙于传输时禁止安装。服务模式会请求 Windows 管理员确认。程序会为已有文件建立 `DeskTwirl-Backup-*` 备份。安装失败时先退出界面，核对备份和版本，再恢复匹配的文件。请保留配对资料，不要以示例覆盖原设置。
+
+1.6.0 及以前版本首次升级需手动进行。备份现有程序和私有配置，结束文件传输，退出界面，核对并解压完整正式版 ZIP。保留 `lan.pair`、`lan.tcp` 及原有身份。若已安装本分支服务，管理员应在停止服务后同步三份原生程序与所需动态库，在受管理员保护的服务目录中额外放置一份已验证的 `DeskTwirl.exe` 副本，命名为 `DeskTwirl.ServiceUpdate.exe`。不要复制私人配置到公开包。重启服务和桌面程序，验证两端连接。该辅助程序仅执行经签名的服务升级，旧服务缺少它时不会自动提权安装。
 
 ## 从源码构建
 
@@ -55,6 +63,7 @@ cmake --build build --target DeskTwirl deskflow-server deskflow-client deskflow-
 
 - 服务从安装目录读取 `BridgeService.ini`。示例见 [BridgeService.ini.example](examples/BridgeService.ini.example)。管理员需按本机设置 `Computer` 和本地控制台用户的 `OperatorSid`。角色为 `server` 或 `client`。客户端另填 `ServerIPv4`。默认建议 `Privilege=desktop`。仅当业务明确需要且已评估额外权限时考虑 `system`。模板中的占位符故意无法通过校验。
 - 核心可执行文件和服务配置需在管理员控制的安装目录内。服务使用 `%ProgramData%\Deskflow\tls\deskflow.pem`，主机还需要 `%ProgramData%\Deskflow\deskflow-server.conf`。升级时请同时更新后台服务和桌面程序，仅替换界面不会更新服务组件。
-- [Package.ps1](Package.ps1) 仅生成本地运行目录与 ZIP，按固定文件清单取文件，不接受配对参数。使用 PowerShell 7，传入 `-Build`、`-Qt`、`-Ssl`、`-Output` 和 `-Zip`。脚本预期 OpenSSL 许可位于 `$Ssl` 上一级的 `info\licenses\LICENSE.txt`。未自动完成 Qt 等依赖的再分发审查。
+- [Package.ps1](Package.ps1) 按固定文件清单取文件，不接受配对参数。使用 PowerShell 7，传入 `-Build`、`-Qt`、`-Ssl`、`-Notices`、`-Output` 和 `-Zip`。脚本预期 OpenSSL 许可位于 `$Ssl` 上一级的 `info\licenses\LICENSE.txt`。用 `python bridge-windows/collect_notices.py <依赖源码目录> <构建目录>/include THIRD-PARTY.txt` 生成通知文件。脚本按 SHA-256 检查指定版本的 Qt Base、Qt SVG 和 OpenSSL 源码归档。更换依赖时需重新核对。
+- 发布者用 [Sign-Release.ps1](Sign-Release.ps1) 对 `DeskTwirl-X.Y.Z-x64.zip` 签名，保留同名 `.sig` 和 `.sha256` 附件。签名密钥只保存在发布者的 Windows 用户密钥容器。独立分支应生成独立密钥并替换公钥、仓库地址和更新源。更新程序不接受未签名包。
 - [BuildStandalone.ps1](BuildStandalone.ps1) 和 [Standalone.wxs](Standalone.wxs) 是私有部署工具，需 WiX 5 及 Firewall、Util 扩展和显式 `-PrivateDeployment`。生成的 MSI 内含机器名、账户 SID 和服务配置，安装时可能移除匹配的旧安装并改动服务及防火墙。**不要公开分发该 MSI 或其构建目录。** [ProtectIdentity.ps1](ProtectIdentity.ps1) 会修改已安装证书的权限，请单独审查。
 - `Test-Local.ps1` 不运行上述部署工具。`ChannelCheck.cs`、`ServiceCheck.cpp` 与双机集成检查另需本地身份或服务，未纳入默认复测。双机拖放测试可用 `PrepareDragCheck.ps1` 准备同一测试程序，在各自隔离目录自行放入私有配对文件。不要把配对文件放回源码树。

@@ -62,7 +62,7 @@ if(WIN32 AND DESKFLOW_BRIDGE)
   file(TO_NATIVE_PATH "${icon}" icon_native)
   add_custom_command(OUTPUT "${exe}" "${exe}.config"
     COMMAND "${csc}" /nologo /codepage:65001 /platform:x64 /target:winexe /optimize+
-      /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll
+      /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll /r:System.IO.Compression.dll /r:System.Web.Extensions.dll /r:System.ServiceProcess.dll
       "/out:${exe_native}" "/win32icon:${icon_native}" "*.cs"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
       "${CMAKE_CURRENT_SOURCE_DIR}/bridge/DeskflowBridge.exe.config" "${exe}.config"

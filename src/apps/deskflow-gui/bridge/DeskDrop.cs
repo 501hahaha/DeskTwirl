@@ -52,7 +52,7 @@ internal static partial class Pair {
             var handle=edge.Handle;
             SetClipboardMode(fileClipOn);
             if(!AddClipboardFormatListener(handle))Log("Windows clipboard listener failed");
-            Status("正在连接另一台电脑");
+            Status(UiText.Get("正在连接另一台电脑"));
             timer.Interval=20;timer.Tick+=(s,e)=>Tick();timer.Start();
             InstallProgress();
             Bg(RefreshStatus);Bg(PipeLoop);if(Peer)Bg(DataListener,ThreadPriority.BelowNormal);
@@ -65,7 +65,7 @@ internal static partial class Pair {
                 if(Now-Interlocked.Read(ref progressAt)<500)return;
                 Interlocked.Exchange(ref progressAt,Now);
                 percent=t>0?(int)(100.0*n/t):0;
-                Ui(()=>{if(f!=null && f==flight)Status(f.transport+" · "+(f.send?"发送 ":"接收 ")+Size(n)+" / "+Size(t));});
+                Ui(()=>{if(f!=null && f==flight)Status(f.transport+" · "+(f.send?UiText.Get("发送 "):UiText.Get("接收 "))+Size(n)+" / "+Size(t));});
             };
         }
         internal void Shutdown(){
@@ -81,34 +81,34 @@ internal static partial class Pair {
         internal void Toggle(bool off){
             paused=off;
             if(off && DragLive)Abandon(true);
-            Status(off?"跨屏拖放已暂停":"跨屏拖放已启用");
+            Status(off?UiText.Get("跨屏拖放已暂停"):UiText.Get("跨屏拖放已启用"));
         }
         internal void Manual(string[] files,string retry=null,string clipId=null){
-            if(!online || flight!=null){Notify("暂时无法发送","请检查连接或等待当前传输完成。");return;}
+            if(!online || flight!=null){Notify(UiText.Get("暂时无法发送"),UiText.Get("请检查连接或等待当前传输完成。"));return;}
             try{
                 offered=Sources(files);
-                Require(offered.Length<=20000,"一次最多可选择 20000 项。");
+                Require(offered.Length<=20000,UiText.Get("一次最多可选择 20000 项。"));
                 contact=false;
                 var f=flight=new Flight{id=clipId??Guid.NewGuid().ToString("N"),count=offered.Length,started=Now,send=true,manual=true,job=retry,clipboard=clipId!=null};
                 Send("Q "+f.id+" "+f.count+(f.clipboard?" clip":" 5000"));
                 Commit(offered);
-            }catch(Exception ex){Abandon(false);Notify("无法发送",ex.Message);}
+            }catch(Exception ex){Abandon(false);Notify(UiText.Get("无法发送"),ex.Message);}
         }
         internal void Introduce(){var b=edge.screen;localWidth=b.Width;localHeight=b.Height;Send("H 1 "+b.Width+" "+b.Height);}
         internal void Disconnected(){
             if(online)Log("offline");online=false;partnerClip=false;MarkLink(false);ResetClipboard();
             if(DragLive)Abandon(false,"file link closed");
-            if(flight==null && !currentStatus.StartsWith("等待文件连接") && currentStatus.IndexOf("证书")<0)Status("等待对方启动 DeskTwirl");
+            if(flight==null && !currentStatus.StartsWith(UiText.Get("等待文件连接")) && !currentStatus.StartsWith(UiText.Get("键鼠证书校验未通过")))Status(UiText.Get("等待对方启动 DeskTwirl"));
         }
         internal void Message(string line){
             try{
                 var a=line.Split(' ');
                 if(a[0]=="H" && a.Length==4 && a[1]=="1"){
                     otherW=int.Parse(a[2]);otherH=int.Parse(a[3]);
-                    Require(otherW>=320 && otherW<=64000 && otherH>=240 && otherH<=64000,"无效的屏幕尺寸");
+                    Require(otherW>=320 && otherW<=64000 && otherH>=240 && otherH<=64000,UiText.Get("无效的屏幕尺寸"));
                     remoteWidth=otherW;remoteHeight=otherH;if(!online)MarkLink(true);
                     online=true;Log("online "+otherW+"x"+otherH);Send(clipboardEnabled?"CLIP 2":"CLIP 0");
-                    if(!paused)Status("就绪  ·  "+(Local?"拖到右边缘":"拖到左边缘"));
+                    if(!paused)Status(UiText.Get("就绪  ·  ")+(Local?UiText.Get("拖到右边缘"):UiText.Get("拖到左边缘")));
                     return;
                 }
                 if(online&&ClipboardMessage(a))return;
@@ -124,7 +124,7 @@ internal static partial class Pair {
                     flight=new Flight{id=id,count=count,started=Now,manual=a[0]=="Q",clipboard=clipboard};
                     if(flight.manual)return;
                     handoffState=0;
-                    edge.Hide();travelled=false;target=DesktopFolder;dragName=count+" 项";lastTip=0;
+                    edge.Hide();travelled=false;target=DesktopFolder;dragName=count+UiText.Get(" 项");lastTip=0;
                     appearance=new DragOptions();dragFolder=false;dragFile="";
                     pos=new Point(Local?edge.screen.Width-1:0,(int)(y*(long)edge.screen.Height/10000));
                     timer.Interval=12;
@@ -142,9 +142,9 @@ internal static partial class Pair {
                         string label=Utf.GetString(Convert.FromBase64String(a[3]));
                         CheckName(label);
                         dragFile=label;dragFolder=a[2]=="D";
-                        dragName=(dragFolder && appearance.style==2?"文件夹  ":"")+label+(f.count>1?" 等 "+f.count+" 项":"");
+                        dragName=(dragFolder && appearance.style==2?UiText.Get("文件夹  "):"")+label+(f.count>1?UiText.Get(" 等 ")+f.count+UiText.Get(" 项"):"");
                         Preview();
-                    }catch(Exception){dragName=f.count+" 项";}
+                    }catch(Exception){dragName=f.count+UiText.Get(" 项");}
                     return;
                 }
                 if(a[0]=="C"){
@@ -152,7 +152,7 @@ internal static partial class Pair {
                     else if(lanTransfer==null && f.result==null){
                         Report(f,"failed");flight=null;
                         // A rejected job stays local for explicit retry.
-                        Notify("未发送","对方已取消或正在传送另一批文件。");
+                        Notify(UiText.Get("未发送"),UiText.Get("对方已取消或正在传送另一批文件。"));
                     }
                 }else if(a[0]=="M" && a.Length==5 && DragLive && !f.send && Peer){
                     pos=new Point(Math.Max(0,Math.Min(edge.screen.Width-1,int.Parse(a[2]))),Math.Max(0,Math.Min(edge.screen.Height-1,int.Parse(a[3]))));
@@ -166,13 +166,13 @@ internal static partial class Pair {
                     if(!f.manual)ArmHandoff();
                     f.started=Now;f.ready=true;StopTracking();
                     Log("drop-in "+id+" "+(f.folder==DesktopFolder?"desktop":f.folder==Inbox?"inbox":"folder"));
-                    Status("准备接收 "+f.count+" 项");
+                    Status(UiText.Get("准备接收 ")+f.count+UiText.Get(" 项"));
                     Send("A "+id+DataCapability());if(Local)PrimaryTransfer(f);
                 }else if(a[0]=="A" && f.send && f.ready && Local && !contact){
                     f.fast=a.Length==3 && a[2]=="T1";
                     contact=true;PrimaryTransfer(f);
                 }else if(a[0]=="X" && f.ready){
-                    if(f.result==null)Fail(f,"传输没有完成，原文件仍在源电脑。");
+                    if(f.result==null)Fail(f,UiText.Get("传输没有完成，原文件仍在源电脑。"));
                 }
             }catch(Exception e){Log("message "+e.Message);if(DragLive)Abandon(true);}
         }
@@ -257,7 +257,7 @@ internal static partial class Pair {
             f.job=path;f.started=Now;f.ready=true;
             if(!f.manual)ArmHandoff();
             StopTracking();Send("F "+f.id+DataCapability());Log("drop-out "+f.id);
-            Status("准备发送 "+f.count+" 项");return true;
+            Status(UiText.Get("准备发送 ")+f.count+UiText.Get(" 项"));return true;
         }
         void StopTracking(){
             if(pointer!=null){pointer.Dispose();pointer=null;}
@@ -276,17 +276,17 @@ internal static partial class Pair {
             if(f!=flight)return;
             Report(f,f.partial?"inbox":"ok");flight=null;percent=0;if(folder!=null)lastFolder=folder;
             if(f.clipboard){
-                if(f.send)Status("已交接 "+f.count+" 项，源文件已保留。");
+                if(f.send)Status(UiText.Get("已交接 ")+f.count+UiText.Get(" 项，源文件已保留。"));
                 else ReadyFromInbox(f,f.result);
                 return;
             }
-            Notify(f.send?"跨屏复制完成":"跨屏文件已收到",s+(folder==null?"":"\n"+folder));
+            Notify(f.send?UiText.Get("跨屏复制完成"):UiText.Get("跨屏文件已收到"),s+(folder==null?"":"\n"+folder));
         }
         internal void Fail(Flight f,string error){
             if(f!=flight)return;
             Report(f,"failed");flight=null;percent=0;Send("X "+f.id);
             Log("failed "+f.id+" "+error);
-            Notify("跨屏复制未完成",error+" 可从文件面板重试。");
+            Notify(UiText.Get("跨屏复制未完成"),error+UiText.Get(" 可从文件面板重试。"));
         }
         void Tick(){
             ClipTick();HandoffTick();
@@ -296,7 +296,7 @@ internal static partial class Pair {
 
                 var b=SystemInformation.VirtualScreen;
                 if(edge.screen!=b){if(DragLive)Abandon(true);edge.screen=b;if(online)Introduce();}
-                if(flight==null && online && !paused && now-statusAt>12000)Status("就绪  ·  "+(Local?"拖到右边缘":"拖到左边缘"));
+                if(flight==null && online && !paused && now-statusAt>12000)Status(UiText.Get("就绪  ·  ")+(Local?UiText.Get("拖到右边缘"):UiText.Get("拖到左边缘")));
             }
 
             bool down=ButtonDown;
@@ -318,7 +318,7 @@ internal static partial class Pair {
                 if(f.send&&!down){if(unpressed==0)unpressed=now;else if(now-unpressed>700)Abandon(true,"no OLE drop");}
                 if(DragLive && !f.manual && !f.send && (lastTip==0||pos!=lastPreview) && Now-lastTip>175)Preview();
             }else if(now-f.started>90000 && now-Interlocked.Read(ref progressAt)>90000 && lanTransfer==null){
-                Fail(f,"等待对端超时，请检查两台电脑的连接。");
+                Fail(f,UiText.Get("等待对端超时，请检查两台电脑的连接。"));
             }
 
         }

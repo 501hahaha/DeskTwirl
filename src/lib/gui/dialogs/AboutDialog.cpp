@@ -37,7 +37,7 @@ class BrandHeader final : public QWidget {
 public:
   explicit BrandHeader(QWidget *parent) : QWidget(parent) {
     setFixedHeight(157);
-    setAccessibleName("DeskTwirl，一套键鼠，自由跨屏");
+    setAccessibleName(bridge::uiText("DeskTwirl，一套键鼠，自由跨屏"));
   }
 
 protected:
@@ -66,7 +66,7 @@ protected:
     p.drawPixmap(QPointF((width()-mark.deviceIndependentSize().width())/2,23),mark);
     p.setFont(typeface(15,500));
     p.setPen(ink());
-    p.drawText(QRect(0,105,width(),24),Qt::AlignCenter,"一套键鼠，自由跨屏");
+    p.drawText(QRect(0,105,width(),24),Qt::AlignCenter,bridge::uiText("一套键鼠，自由跨屏"));
   }
 };
 
@@ -99,7 +99,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui{std::make_unique
 {
 #ifdef DESKFLOW_BRIDGE
   using namespace bridge;
-  setWindowTitle("关于 "+QApplication::applicationDisplayName());
+  setWindowTitle(bridge::uiText("关于 ")+QApplication::applicationDisplayName());
   setWindowIcon(appIcon());
   setObjectName("DeskTwirlAbout");
   auto root=new QVBoxLayout(this);
@@ -126,30 +126,30 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui{std::make_unique
   product->addWidget(caption(QString("Windows x64   ·   Qt %1").arg(qVersion()),12,400,true));
   version->addLayout(product);
   version->addStretch();
-  auto copy=new QPushButton(symbol("clip"),"复制版本信息");
+  auto copy=new QPushButton(symbol("clip"),bridge::uiText("复制版本信息"));
   copy->setObjectName("CopyVersion");
   copy->setCursor(Qt::PointingHandCursor);
   copy->setAutoDefault(false);
-  copy->setFixedWidth(139);
+  copy->setMinimumWidth(139);
   connect(copy,&QPushButton::clicked,this,[this,copy]{
     copyVersionText();
-    copy->setText("已复制");
-    QTimer::singleShot(1500,copy,[copy]{copy->setText("复制版本信息");});
+    copy->setText(bridge::uiText("已复制"));
+    QTimer::singleShot(1500,copy,[copy]{copy->setText(bridge::uiText("复制版本信息"));});
   });
   version->addWidget(copy);
   content->addLayout(version);
   line(content);
   auto sources=new QVBoxLayout;
   sources->setSpacing(7);
-  sources->addWidget(caption("开源与致谢",14,600));
-  auto summary=caption(QStringLiteral("基于 Deskflow 开发，支持 Windows 跨屏拖放和文件互传。"),13,400,true);
+  sources->addWidget(caption(bridge::uiText("开源与致谢"),14,600));
+  auto summary=caption(bridge::uiText("基于 Deskflow 开发，支持 Windows 跨屏拖放和文件互传。"),13,400,true);
   summary->setWordWrap(true);
   sources->addWidget(summary);
   auto links=new QHBoxLayout;
   links->setSpacing(19);
   links->addWidget(reference("Deskflow","https://github.com/deskflow/deskflow"));
   links->addWidget(reference("GNU GPL v2","https://www.gnu.org/licenses/old-licenses/gpl-2.0.html"));
-  links->addWidget(reference("KDE Breeze 图标","https://develop.kde.org/frameworks/breeze-icons/"));
+  links->addWidget(reference(bridge::uiText("KDE Breeze 图标"),"https://develop.kde.org/frameworks/breeze-icons/"));
   links->addStretch();
   sources->addLayout(links);
   content->addLayout(sources);
@@ -164,33 +164,33 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui{std::make_unique
   auto creditsLayout=new QVBoxLayout(credits);
   creditsLayout->setContentsMargins(26,20,26,16);
   creditsLayout->setSpacing(10);
-  creditsLayout->addWidget(caption("版权与贡献者",20,650));
+  creditsLayout->addWidget(caption(bridge::uiText("版权与贡献者"),20,650));
   auto copyright=caption(kCopyright,12,400,true);
   copyright->setTextInteractionFlags(Qt::TextSelectableByMouse);
   creditsLayout->addWidget(copyright);
   line(creditsLayout);
-  creditsLayout->addWidget(caption("Deskflow 主要开发者",14,600));
+  creditsLayout->addWidget(caption(bridge::uiText("Deskflow 主要开发者"),14,600));
   auto names=caption(s_awesomeDevs.join("  ·  "),13);
   names->setWordWrap(true);
   names->setTextInteractionFlags(Qt::TextSelectableByMouse);
   creditsLayout->addWidget(names);
-  creditsLayout->addWidget(reference("查看全部上游贡献者","https://github.com/deskflow/deskflow/graphs/contributors"));
+  creditsLayout->addWidget(reference(bridge::uiText("查看全部上游贡献者"),"https://github.com/deskflow/deskflow/graphs/contributors"));
   creditsLayout->addStretch();
 
   line(root);
   auto footer=new QHBoxLayout;
   footer->setContentsMargins(22,12,24,14);
-  auto more=new QPushButton(symbol("help"),"版权与贡献者");
+  auto more=new QPushButton(symbol("help"),bridge::uiText("版权与贡献者"));
   more->setObjectName("AboutCredits");
   more->setAutoDefault(false);
   more->setCursor(Qt::PointingHandCursor);
   connect(more,&QPushButton::clicked,this,[pages,more]{
     const bool showCredits=pages->currentIndex()==0;
     pages->setCurrentIndex(showCredits?1:0);
-    more->setText(showCredits?"返回关于页":"版权与贡献者");
+    more->setText(showCredits?bridge::uiText("返回关于页"):bridge::uiText("版权与贡献者"));
     more->setIcon(symbol(showCredits?"retry":"help"));
   });
-  auto closeButton=new QPushButton("关闭");
+  auto closeButton=new QPushButton(bridge::uiText("关闭"));
   closeButton->setMinimumWidth(88);
   closeButton->setDefault(true);
   closeButton->setCursor(Qt::PointingHandCursor);

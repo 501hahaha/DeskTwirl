@@ -4,8 +4,24 @@
 #include <QTranslator>
 #include <QHash>
 namespace bridge {
+inline QString languageCode="zh-CN";
+inline QHash<QString,QString> translations;
+inline bool compactLanguage(){return languageCode.startsWith("zh");}
+inline QString uiText(const char *source){
+  auto key=QString::fromUtf8(source);
+  return translations.value(key,key);
+}
+inline void loadLanguage(const QString &catalog){
+  const auto lines=catalog.split('\n');
+  if(lines.isEmpty() || lines.first().isEmpty())return;
+  languageCode=lines.first();
+  for(auto line:lines.mid(1)){
+    const auto tab=line.indexOf('\t');
+    if(tab>0)translations.insert(line.left(tab).replace("\\n","\n"),line.mid(tab+1).replace("\\n","\n"));
+  }
+}
 // Translate UI captions only. Internal log fragments and protocol names are unchanged.
-class ChineseUi final : public QTranslator {
+class InterfaceTranslator final : public QTranslator {
 public:
   using QTranslator::QTranslator;
   bool isEmpty()const override{return false;}
@@ -57,7 +73,11 @@ public:
     if(!context || !source)return {};
     auto s=QString::fromUtf8(source).trimmed();
     if(s.startsWith("<html>"))return {};
-    return captions.value(s.remove('&'));
+    if(translations.contains(s))return translations.value(s);
+    if(languageCode=="en")return {};
+    const auto zh=captions.value(s.remove('&'));
+    if(zh.isEmpty())return {};
+    return translations.value(zh,compactLanguage()?zh:QString());
   }
 };
 }

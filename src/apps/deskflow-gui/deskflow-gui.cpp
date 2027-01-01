@@ -39,6 +39,7 @@ bool checkMacAssistiveDevices();
 #endif
 
 #ifdef DESKFLOW_BRIDGE
+#include "gui/BridgeText.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTimer>
@@ -134,7 +135,8 @@ int main(int argc, char *argv[])
   if(!bridge::preview()&&!memory.create(1)){
     if (args.value(0) == "--tray" || activateBridge(args))
       return 0;
-    QMessageBox::warning(nullptr, app.applicationDisplayName(), "未收到主窗口的响应。请从系统托盘打开 DeskTwirl。");
+    bridge::loadLanguage(bridge::query(26));
+    QMessageBox::warning(nullptr, app.applicationDisplayName(), bridge::uiText("未收到主窗口的响应。请从系统托盘打开 DeskTwirl。"));
     return 4;
   }
 #else

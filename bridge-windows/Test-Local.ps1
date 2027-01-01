@@ -38,6 +38,17 @@ try {
         if ($LASTEXITCODE) { throw "Compilation failed for $name" }
         & "$qa\$name.exe"
         if ($LASTEXITCODE) { throw "$name failed" }
+        if ($name -eq 'LocalTransferCheck' -and !$LargeFile) {
+            foreach ($variant in 'tcp','fallback') {
+                $trial=(New-Item -ItemType Directory -Path (Join-Path $qa $variant)).FullName
+                Copy-Item -LiteralPath "$qa\$name.exe","$qa\$name.exe.config" -Destination $trial
+                $mode=@('--tcp')
+                if ($variant -eq 'fallback') { $mode+='--fallback' }
+                Write-Output "TCP interrupted transfer / resume via $variant"
+                & "$trial\$name.exe" @mode
+                if ($LASTEXITCODE) { throw "$name failed in $variant" }
+            }
+        }
     }
     # The native harness creates only an isolated pipe with a random name.
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value

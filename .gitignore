@@ -42,6 +42,7 @@ CMakeFiles/*
 
 # Windows fork, 2027-01-01. Local identities, test runs and build outputs.
 *.pair
+lan.tcp
 *.ini
 *.pem
 *.key

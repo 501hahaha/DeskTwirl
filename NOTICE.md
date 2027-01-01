@@ -2,7 +2,7 @@
 
 ## 上游与修改范围
 
-本源码以 [Deskflow](https://github.com/deskflow/deskflow) 的 [v1.21.2](https://github.com/deskflow/deskflow/tree/daa095461d4c909a40e84becd1e09a8718f6dcc2) 为基线，完整提交号为 `daa095461d4c909a40e84becd1e09a8718f6dcc2`。上游保留的作者、版权、历史项目名称和许可说明继续适用。本分支原开发名为 Deskflow Bridge。Windows 前端和原生组件均采用 DeskTwirl 1.5.0 产品版本。
+本源码以 [Deskflow](https://github.com/deskflow/deskflow) 的 [v1.21.2](https://github.com/deskflow/deskflow/tree/daa095461d4c909a40e84becd1e09a8718f6dcc2) 为基线，完整提交号为 `daa095461d4c909a40e84becd1e09a8718f6dcc2`。上游保留的作者、版权、历史项目名称和许可说明继续适用。本分支原开发名为 Deskflow Bridge。Windows 前端和原生组件均采用 DeskTwirl 1.6.0 产品版本。
 
 Windows 分支贡献者于 2026-12-31 至 2027-01-01 修改了此版本。原生代码中的改动标注了修改日期，新增文件的许可由文件头或 [REUSE.toml](REUSE.toml) 记录。发布预览不继承私人开发仓库的提交记录。
 
@@ -14,6 +14,10 @@ Windows 分支贡献者于 2026-12-31 至 2027-01-01 修改了此版本。原生
 | 构建和测试 | 调整 CMake、资源、Windows 路径编码并增加 [Windows 测试与打包工具](bridge-windows)。源码预览去掉原设备专用的 SSH 回退、迁移安装器、真实配对和现场记录，移除上游 CI 与发布凭据引用，更新入口文档和忽略规则。 |
 
 2027-01-01，Windows 界面重做了[设置表单](src/lib/gui/dialogs/DeskTwirlSettings.h)、[关于与致谢](src/lib/gui/dialogs/AboutDialog.cpp)和[拖放样式选择](src/lib/gui/BridgePanel.cpp)。设置继续使用原有键名。预览界面不再通过主窗口的启动步骤创建证书。
+
+## 1.6.0 开发版
+
+2027-01-01，DeskTwirl 贡献者增加可选的 [TCP 文件通道](src/apps/deskflow-gui/bridge/TcpTransfer.cs)，更新传输协商、流量控制、进度提示、回环续传测试、构建与打包版本。仍采用原生键鼠协议和原有命名管道兼容路径。
 
 ## 1.5.0 更新
 

@@ -48,7 +48,8 @@ internal static partial class Pair {
     sealed class Flight {
         internal string id,job,folder,result;
         internal int count;
-        internal bool send, manual, clipboard;
+        internal bool send, manual, clipboard, fast;
+        internal volatile string transport="";
         internal volatile bool ready;
         internal long started,done,total,wireBytes;
         internal int retries,reported;
@@ -154,10 +155,11 @@ internal static partial class Pair {
                     var w=new BinaryWriter(new BufferedStream(p,131072),Utf);
                     string token=ReceiveText(r);
                     var current=flight;
-                    if(current==null || !current.ready || current.id!=token) continue;
+                    if(current==null || !current.ready ||
+                        (current.id!=token && current.id+" T1"!=token)) continue;
                     f=current;
-                    w.Write(Protocol);w.Flush();
-                    Exclusive(()=>{Exchange(f,r,w);return 0;});
+                    using(var tcp=AcceptData(w,token!=f.id && DataCapability()!=""))
+                        ExchangeOn(f,r,w,tcp);
                     Complete(f);
                 }
             }catch(Exception ex){
@@ -167,13 +169,23 @@ internal static partial class Pair {
             }finally{lanTransfer=null;}
         }
     }
-    static void Exchange(Flight f,BinaryReader r,BinaryWriter w){
+    static void ExchangeOn(Flight f,BinaryReader r,BinaryWriter w,Stream tcp){
+        if(tcp!=null){
+            lanTransfer=tcp;
+            r=new BinaryReader(new BufferedStream(tcp,131072),Utf);
+            w=new BinaryWriter(new BufferedStream(tcp,131072),Utf);
+        }
+        f.transport=tcp==null?"命名管道":"高速 TCP";
+        Log(tcp==null?"transfer pipe":"transfer TCP T1");
+        Exclusive(()=>{Exchange(f,r,w,tcp!=null);return 0;});
+    }
+    static void Exchange(Flight f,BinaryReader r,BinaryWriter w,bool fast){
         if(Peer&&Interlocked.Read(ref f.done)>0)f.retries++;
         if(f.send){
-            f.result=SendOne(f.job,r,w);
+            f.result=SendOne(f.job,r,w,fast);
         } else {
             Require(r.ReadByte()==1,"无效的传输请求。");
-            f.result=ReceiveOne(r,w);
+            f.result=ReceiveOne(r,w,fast);
         }
     }
     static void PrimaryTransfer(Flight f){
@@ -185,10 +197,12 @@ internal static partial class Pair {
                         lanTransfer=c;
                         var input=new BinaryReader(new BufferedStream(c,131072),Utf);
                         var output=new BinaryWriter(new BufferedStream(c,131072),Utf);
-                        SendText(output,f.id);output.Flush();
+                        bool request=i==0 && f.fast;
+                        SendText(output,f.id+(request?" T1":""));output.Flush();
+                        Stream tcp;
                         using(var timer=new System.Threading.Timer(_=>CloseStream(c),null,16000,Timeout.Infinite))
-                            Require(input.ReadInt32()==Protocol,"对端未确认当前传输。");
-                        Exclusive(()=>{Exchange(f,input,output);return 0;});
+                            tcp=ConnectData(input,request);
+                        using(tcp)ExchangeOn(f,input,output,tcp);
                         Complete(f);return;
                     }
                 }catch(Exception e){

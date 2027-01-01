@@ -132,7 +132,7 @@ internal static partial class Pair {
 
         // Only query the time of the last input in this session. No key or
         // position data is collected. Prefer small requests if the query fails.
-        static bool RecentInput(){
+        internal static bool RecentInput(){
             var input=new LastInput { size=8 };
             return !GetLastInputInfo(ref input) ||
                 unchecked((uint)Environment.TickCount-input.tick)<InteractiveMs;

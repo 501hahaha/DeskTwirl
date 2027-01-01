@@ -119,7 +119,8 @@ internal static partial class Pair {
         while(len>0) { StopIfCanceled(); int n=file.Read(Buffer,0,(int)Math.Min(len,Buffer.Length)); if(n==0)throw new EndOfStreamException(); hash.TransformBlock(Buffer,0,n,null,0); len-=n; }
     }
     static void Finish(HashAlgorithm h) {h.TransformFinalBlock(new byte[0],0,0);}
-    static string SendOne(string job, BinaryReader r,BinaryWriter w) {
+    static string SendOne(string job, BinaryReader r,BinaryWriter w,bool fast=false) {
+        var window=fast?new SendWindow():null;
         NoLink(job);
         var paths=Sources(File.ReadAllLines(job,Utf));
         var items=new List<Item>();
@@ -149,11 +150,19 @@ internal static partial class Pair {
                     Progress(done,total,it.Rel);
                     while(left>0) {
                         StopIfCanceled();
-                        int n=file.Read(Buffer,0,(int)Math.Min(left,Buffer.Length));
-                        if(n==0)throw new IOException("读取源文件中断。");
-                        h.TransformBlock(Buffer,0,n,null,0);w.Write(Buffer,0,n);
+                        int n=(int)Math.Min(left,fast?window.NextFrame(r):Buffer.Length);
+                        for(int used=0;used<n;){
+                            int take=file.Read(Buffer,used,n-used);
+                            if(take==0)throw new IOException("读取源文件中断。");
+                            used+=take;
+                        }
+                        h.TransformBlock(Buffer,0,n,null,0);
+                        if(fast){window.Sent(Now);w.Write(n);}
+                        w.Write(Buffer,0,n);
+                        if(fast)w.Flush();
                         left-=n;done+=n;BytesOnWire(n);Progress(done,total,it.Rel);
                     }
+                    if(fast)window.Drain(r);
                     Finish(h);w.Write(h.Hash);
                 }
             }
@@ -162,7 +171,7 @@ internal static partial class Pair {
         File.Delete(job);
         return batch;
     }
-    static string ReceiveOne(BinaryReader r,BinaryWriter w) {
+    static string ReceiveOne(BinaryReader r,BinaryWriter w,bool fast=false) {
         var batch=ReceiveText(r);
         Require(Regex.IsMatch(batch,@"\A[0-9]{8}-[0-9]{6}-[A-F0-9]{12}\z"),"批次名无效。");
         long total=r.ReadInt64(),done=0;
@@ -200,13 +209,18 @@ internal static partial class Pair {
                 w.Write(offset);w.Flush();
                 if(offset>0){ ShowStatus("正在复核已收的 "+Size(offset)+" …"); DigestPrefix(file,h,offset); }
                 long left=len-offset; done+=offset;
+                int frameLeft=0;
                 Progress(done,total,rel);
                 while(left>0) {
                     StopIfCanceled();
-                    int n=r.Read(Buffer,0,(int)Math.Min(left,Buffer.Length));
+                    if(fast && frameLeft==0)frameLeft=SendWindow.ReadFrame(r,left);
+                    int n=r.Read(Buffer,0,(int)Math.Min(left,fast?frameLeft:Buffer.Length));
                     if(n==0)throw new EndOfStreamException("连接中断");
                     file.Write(Buffer,0,n);h.TransformBlock(Buffer,0,n,null,0);
                     left-=n;done+=n;BytesOnWire(n); Progress(done,total,rel);
+                    if(fast && (frameLeft-=n)==0){
+                        w.Write((byte)(DataPipeStream.RecentInput()?2:1));w.Flush();
+                    }
                 }
                 Finish(h); ok=ReadN(r,32).SequenceEqual(h.Hash);
                 if(!ok)file.SetLength(0);

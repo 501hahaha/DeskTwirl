@@ -65,7 +65,7 @@ internal static partial class Pair {
                 if(Now-Interlocked.Read(ref progressAt)<500)return;
                 Interlocked.Exchange(ref progressAt,Now);
                 percent=t>0?(int)(100.0*n/t):0;
-                Ui(()=>Status((flight!=null&&flight.send?"发送 ":"接收 ")+Size(n)+" / "+Size(t)));
+                Ui(()=>{if(f!=null && f==flight)Status(f.transport+" · "+(f.send?"发送 ":"接收 ")+Size(n)+" / "+Size(t));});
             };
         }
         internal void Shutdown(){
@@ -158,6 +158,7 @@ internal static partial class Pair {
                     pos=new Point(Math.Max(0,Math.Min(edge.screen.Width-1,int.Parse(a[2]))),Math.Max(0,Math.Min(edge.screen.Height-1,int.Parse(a[3]))));
                     travelled=(a[4]=="1"); Preview();
                 }else if(a[0]=="F" && DragLive && !f.send){
+                    f.fast=a.Length==3 && a[2]=="T1";
                     FlushMove();
                     if(pointer!=null&&pointer.back){Abandon(true,"returned at release");return;}
                     f.folder=f.manual?Inbox:Destination();
@@ -166,8 +167,9 @@ internal static partial class Pair {
                     f.started=Now;f.ready=true;StopTracking();
                     Log("drop-in "+id+" "+(f.folder==DesktopFolder?"desktop":f.folder==Inbox?"inbox":"folder"));
                     Status("准备接收 "+f.count+" 项");
-                    Send("A "+id);if(Local)PrimaryTransfer(f);
+                    Send("A "+id+DataCapability());if(Local)PrimaryTransfer(f);
                 }else if(a[0]=="A" && f.send && f.ready && Local && !contact){
+                    f.fast=a.Length==3 && a[2]=="T1";
                     contact=true;PrimaryTransfer(f);
                 }else if(a[0]=="X" && f.ready){
                     if(f.result==null)Fail(f,"传输没有完成，原文件仍在源电脑。");
@@ -254,7 +256,7 @@ internal static partial class Pair {
             using(var writer=new StreamWriter(stream,Utf))foreach(var item in offered)writer.WriteLine(item);
             f.job=path;f.started=Now;f.ready=true;
             if(!f.manual)ArmHandoff();
-            StopTracking();Send("F "+f.id);Log("drop-out "+f.id);
+            StopTracking();Send("F "+f.id+DataCapability());Log("drop-out "+f.id);
             Status("准备发送 "+f.count+" 项");return true;
         }
         void StopTracking(){

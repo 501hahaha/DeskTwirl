@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026-2027 Windows fork contributors
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
-// Two disposable processes, two test certificates, local named pipes only.
+// Two disposable processes, two test certificates, local pipes and loopback TCP only.
 #if !BRIDGE_ISOLATED_TEST
 #error Build with BRIDGE_ISOLATED_TEST in a new directory
 #endif
@@ -9,6 +9,8 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -29,6 +31,8 @@ internal static partial class Pair {
         const int VerifyTimeoutMs = 10000;
 #endif
         static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
+        static bool tcp;
+        static bool fallback;
         static string TestDir { get { return Path.Combine(Root, "文件与空目录"); } }
         static string Job { get { return Path.Combine(Root, "sample.drop"); } }
 
@@ -114,6 +118,57 @@ internal static partial class Pair {
             Require(raw.closed && raw.ToArray().Length==data.Length,"Abort must discard unsent bytes");
             Console.WriteLine("PASS handshake, bulk, input priority, tail flush, EOF, abort");
         }
+        static void CheckWindow(){
+            var window=new SendWindow();
+            for(int step=0;step<80;step++){
+                window.Sent(0);window.Acknowledge(1,5);
+            }
+            Require(window.Limit(false)==10 && window.Limit(true)==2,"bulk or local input limit");
+            window.Sent(0);window.Acknowledge(2,5);
+            Require(window.Limit(false)==2,"remote input ignored");
+            window.Sent(0);window.Acknowledge(2,16);
+            Require(window.Limit(false)==1,"late ACK did not limit in-flight data");
+            for(int step=0;step<40;step++){
+                window.Sent(0);window.Acknowledge(1,60);
+            }
+            Require(window.Limit(false)==2 && window.Limit(true)==1,"slow link did not back off");
+            try{window.Sent(0);window.Acknowledge(0,1);throw new Exception("bad feedback accepted");}
+            catch(InvalidDataException){}
+            foreach(int n in new[]{-1,0,1,138,SendWindow.Frame+1}){
+                using(var reader=new BinaryReader(new MemoryStream(BitConverter.GetBytes(n)))){
+                    try{SendWindow.ReadFrame(reader,137);throw new Exception("invalid TCP frame accepted");}
+                    catch(InvalidDataException){}
+                }
+            }
+            using(var mem=new MemoryStream()){
+                var w=new BinaryWriter(mem,Utf,true);
+                Require(AcceptData(w,false)==null,"legacy TCP offer");
+                mem.Position=0;
+                Require(ConnectData(new BinaryReader(mem,Utf,true),true)==null,"legacy response");
+            }
+            Console.WriteLine("PASS TCP window, local and remote input, backoff, invalid length/ACK, legacy negotiation");
+        }
+        static Stream Loopback(Stream pipe,bool server,X509Certificate2 own,string expected){
+            if(server){
+                using(var listener=new Socket(AddressFamily.InterNetwork,SocketType.Stream,ProtocolType.Tcp)){
+                    listener.Bind(new IPEndPoint(IPAddress.Loopback,0));listener.Listen(1);
+                    var ticket=Guid.NewGuid().ToByteArray();
+                    var writer=new BinaryWriter(pipe,Utf,true);
+                    writer.Write(((IPEndPoint)listener.LocalEndPoint).Port);
+                    writer.Write(ticket);writer.Flush();
+                    Require(listener.Poll(5000000,SelectMode.SelectRead),"TCP accept timeout");
+                    return OpenDataSocket(listener.Accept(),true,ticket,own,expected);
+                }
+            }
+            var reader=new BinaryReader(pipe,Utf,true);
+            int port=reader.ReadInt32();
+            byte[] nonce=ReadN(reader,16);
+            var sock=new Socket(AddressFamily.InterNetwork,SocketType.Stream,ProtocolType.Tcp);
+            try{sock.Connect(IPAddress.Loopback,port);}
+            catch{sock.Dispose();throw;}
+            return OpenDataSocket(sock,false,nonce,own,expected);
+        }
+        static bool Fast(int pass){return tcp && (!fallback||pass==0);}
         static void MakeSample() {
             var drive = new DriveInfo(Path.GetPathRoot(Root));
             Require(drive.AvailableFreeSpace > 2*SampleBytes + 512L*MiB, "Not enough space in the temporary directory");
@@ -142,7 +197,8 @@ internal static partial class Pair {
             for (int pass=0; pass<2; pass++) {
                 using (var listener=ListenLan(tag+pass)) {
                     listener.WaitForConnection();
-                    using (var tls=AuthenticateData(listener,true,cert,expected)) {
+                    using (var pipe=AuthenticateData(listener,true,cert,expected))
+                    using (var tls=Fast(pass)?Loopback(pipe,true,cert,expected):pipe) {
                         var r=new BinaryReader(new BufferedStream(tls,131072),Utf);
                         var w=new BinaryWriter(new BufferedStream(tls,131072),Utf);
                         Require(r.ReadByte()==1,"Unexpected request");
@@ -150,7 +206,7 @@ internal static partial class Pair {
                             if(pass==0 && done>=Checkpoint)throw new OperationCanceledException();
                         };
                         try {
-                            var dest=ReceiveOne(r,w);
+                            var dest=ReceiveOne(r,w,Fast(pass));
                             Require(pass==1,"No interruption");
                             var dir=Path.Combine(dest,Path.GetFileName(TestDir));
                             Require(Directory.Exists(Path.Combine(dir,"子目录","空")),"Empty directory missing");
@@ -175,12 +231,13 @@ internal static partial class Pair {
                 using(var client=new NamedPipeClientStream(".",NameFor(tag+pass),PipeDirection.InOut,
                             PipeOptions.Asynchronous,TokenImpersonationLevel.Identification)) {
                     client.Connect(6000);
-                    using(var tls=AuthenticateData(client,false,cert,expected)) {
+                    using(var pipe=AuthenticateData(client,false,cert,expected))
+                    using(var tls=Fast(pass)?Loopback(pipe,false,cert,expected):pipe) {
                         var r=new BinaryReader(new BufferedStream(tls,131072),Utf);
                         var w=new BinaryWriter(new BufferedStream(tls,131072),Utf);
                         long sent=0;
                         BytesOnWire=n=>sent+=n;
-                        try { SendOne(Job,r,w); }
+                        try { SendOne(Job,r,w,Fast(pass)); }
                         catch(IOException) {
                             if(pass!=0 || !File.Exists(Job))throw;
                             var checkpoint=receiver.ReadLineAsync();
@@ -199,18 +256,22 @@ internal static partial class Pair {
         }
         public static int Main(string[] args) {
             try {
+                tcp=args.Contains("--tcp");
+                fallback=args.Contains("--fallback");
                 using(var cert=TestCertificate()) {
-                    if(args.Length==2) {
+                    if(args.Length>=2 && args[0].StartsWith("LocalTest-")) {
                         Receive(args[0],args[1],cert);
                         return 0;
                     }
                     Require(!Directory.Exists(Home) && !Directory.Exists(TestDir),"Use a fresh test directory");
                     CheckDataStream();
+                    CheckWindow();
                     CheckProfile();
                     Require(!Pinned(cert,new string('0',64)),"Mismatched certificate accepted");
                     MakeSample();
                     string tag="LocalTest-"+Guid.NewGuid().ToString("N");
-                    var info=new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,tag+" "+Pin(cert)) {
+                    string mode=(tcp?" --tcp":"")+(fallback?" --fallback":"");
+                    var info=new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,tag+" "+Pin(cert)+mode) {
                         UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true
                     };
                     using(var child=Process.Start(info)) {

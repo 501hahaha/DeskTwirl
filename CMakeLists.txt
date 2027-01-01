@@ -27,7 +27,7 @@ set(DESKFLOW_VERSION_TWEAK 0)
 # components. The upstream protocol identifiers are independent of it.
 if(DESKFLOW_BRIDGE)
   set(DESKFLOW_VERSION_MAJOR 1)
-  set(DESKFLOW_VERSION_MINOR 5)
+  set(DESKFLOW_VERSION_MINOR 6)
   set(DESKFLOW_VERSION_PATCH 0)
 elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
   find_package(Git)

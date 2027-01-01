@@ -1,3 +1,4 @@
+// Modified by the Windows fork on 2027-01-01. See NOTICE.md.
 /*
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Symless Ltd.
@@ -12,6 +13,7 @@
 #include "deskflow/OptionTypes.h"
 #include "mt/CondVar.h"
 #include "mt/Mutex.h"
+#include "platform/MSWindowsCursorState.h"
 
 #include <map>
 #include <string>
@@ -162,13 +164,13 @@ public:
   /*!
   Synthesize a mouse move to the absolute coordinates \c x,y.
   */
-  void fakeMouseMove(int32_t x, int32_t y) const;
+  void fakeMouseMove(int32_t x, int32_t y);
 
   //! Fake mouse move
   /*!
   Synthesize a mouse move to the relative coordinates \c dx,dy.
   */
-  void fakeMouseRelativeMove(int32_t dx, int32_t dy) const;
+  void fakeMouseRelativeMove(int32_t dx, int32_t dy);
 
   //! Fake mouse wheel
   /*!
@@ -238,8 +240,7 @@ private:
   // true if hooks are not to be installed (useful for debugging)
   bool m_noHooks;
 
-  // true if mouse has entered the screen
-  bool m_isOnScreen;
+  MSWindowsCursorState m_pointer;
 
   // our resources
   ATOM m_deskClass;

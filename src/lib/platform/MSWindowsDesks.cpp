@@ -1,3 +1,4 @@
+// Modified by the Windows fork on 2027-01-01. See NOTICE.md.
 /*
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Symless Ltd.
@@ -112,7 +113,7 @@ MSWindowsDesks::MSWindowsDesks(
 )
     : m_isPrimary(isPrimary),
       m_noHooks(noHooks),
-      m_isOnScreen(m_isPrimary),
+      m_pointer(m_isPrimary),
       m_x(0),
       m_y(0),
       m_w(0),
@@ -177,16 +178,19 @@ void MSWindowsDesks::disable()
   // destroy desks
   removeDesks();
 
-  m_isOnScreen = m_isPrimary;
+  m_pointer.reset();
 }
 
 void MSWindowsDesks::enter()
 {
+  m_pointer.enter();
   sendMessage(DESKFLOW_MSG_ENTER, 0, 0);
 }
 
 void MSWindowsDesks::leave(HKL keyLayout)
 {
+  m_pointer.leave();
+  m_keyLayout = keyLayout;
   sendMessage(DESKFLOW_MSG_LEAVE, (WPARAM)keyLayout, 0);
 }
 
@@ -243,7 +247,10 @@ void MSWindowsDesks::fakeInputEnd()
 
 void MSWindowsDesks::getCursorPos(int32_t &x, int32_t &y) const
 {
-  POINT pos;
+  // The input desktop can change between the timer tick and this query.
+  // Only report a fallback position. Never move the cursor to it.
+  const auto backup = m_pointer.fallback(m_x, m_y, m_w, m_h, {m_xCenter, m_yCenter});
+  POINT pos{backup.x, backup.y};
   sendMessage(DESKFLOW_MSG_CURSOR_POS, reinterpret_cast<WPARAM>(&pos), 0);
   x = pos.x;
   y = pos.y;
@@ -306,13 +313,15 @@ void MSWindowsDesks::fakeMouseButton(ButtonID button, bool press)
   sendMessage(DESKFLOW_MSG_FAKE_BUTTON, flags, data);
 }
 
-void MSWindowsDesks::fakeMouseMove(int32_t x, int32_t y) const
+void MSWindowsDesks::fakeMouseMove(int32_t x, int32_t y)
 {
+  m_pointer.remember(x, y);
   sendMessage(DESKFLOW_MSG_FAKE_MOVE, static_cast<WPARAM>(x), static_cast<LPARAM>(y));
 }
 
-void MSWindowsDesks::fakeMouseRelativeMove(int32_t dx, int32_t dy) const
+void MSWindowsDesks::fakeMouseRelativeMove(int32_t dx, int32_t dy)
 {
+  m_pointer.invalidate();
   sendMessage(DESKFLOW_MSG_FAKE_REL_MOVE, static_cast<WPARAM>(dx), static_cast<LPARAM>(dy));
 }
 
@@ -324,8 +333,8 @@ void MSWindowsDesks::fakeMouseWheel(int32_t xDelta, int32_t yDelta) const
 void MSWindowsDesks::sendMessage(UINT msg, WPARAM wParam, LPARAM lParam) const
 {
   if (m_activeDesk != NULL && m_activeDesk->m_window != NULL) {
-    PostThreadMessage(m_activeDesk->m_threadID, msg, wParam, lParam);
-    waitForDesk();
+    if (PostThreadMessage(m_activeDesk->m_threadID, msg, wParam, lParam))
+      waitForDesk();
   }
 }
 
@@ -633,14 +642,11 @@ void MSWindowsDesks::deskThread(void *vdesk)
       break;
 
     case DESKFLOW_MSG_ENTER:
-      m_isOnScreen = true;
       deskEnter(desk);
       break;
 
     case DESKFLOW_MSG_LEAVE:
-      m_isOnScreen = false;
-      m_keyLayout = (HKL)msg.wParam;
-      deskLeave(desk, m_keyLayout);
+      deskLeave(desk, reinterpret_cast<HKL>(msg.wParam));
       break;
 
     case DESKFLOW_MSG_FAKE_KEY:
@@ -670,11 +676,9 @@ void MSWindowsDesks::deskThread(void *vdesk)
       break;
 
     case DESKFLOW_MSG_CURSOR_POS: {
-      POINT *pos = reinterpret_cast<POINT *>(msg.wParam);
-      if (!GetCursorPos(pos)) {
-        pos->x = m_xCenter;
-        pos->y = m_yCenter;
-      }
+      POINT position{};
+      if (GetCursorPos(&position))
+        *reinterpret_cast<POINT *>(msg.wParam) = position;
       break;
     }
 
@@ -776,7 +780,7 @@ void MSWindowsDesks::checkDesk()
   // stop.
   if (name != m_activeDeskName && !m_screensaver->isActive()) {
     // show cursor on previous desk
-    bool wasOnScreen = m_isOnScreen;
+    const bool wasOnScreen = m_pointer.entered();
     if (!wasOnScreen) {
       sendMessage(DESKFLOW_MSG_ENTER, 0, 0);
     }

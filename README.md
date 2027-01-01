@@ -10,7 +10,9 @@
 
 把文件或文件夹拖过屏幕边缘，在另一台电脑的桌面或资源管理器里松手，文件就会复制到目标位置。松手前可以拖回来，或按 `Esc` 取消。
 
-**Windows x64 · v1.7.0**　[下载与发布说明](https://github.com/501hahaha/DeskTwirl/releases/latest) · [构建与配对](bridge-windows/README.md) · [双机测试](release/VALIDATION.md) · [安全与隐私](SECURITY.md)
+**Windows x64 · v1.7.1**　[下载与发布说明](https://github.com/501hahaha/DeskTwirl/releases/latest) · [构建与配对](bridge-windows/README.md) · [双机测试](release/VALIDATION.md) · [安全与隐私](SECURITY.md)
+
+**1.7.1** 修复 Windows 客户端在管理员确认界面来回切屏时，因暂时读不到指针位置而未完成离开的问题。不会自动点击确认按钮、改变 UAC 策略或在断线后自动切回客户端。1.7.0 用户可从「帮助 → 检查更新」获取修复。
 
 ## 界面语言与更新
 

@@ -1,3 +1,4 @@
+// Modified by the Windows fork on 2027-01-01. See NOTICE.md.
 /*
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Symless Ltd.
@@ -306,15 +307,15 @@ void MSWindowsScreen::enter()
 
 bool MSWindowsScreen::canLeave()
 {
-  POINT pos;
-  if (!getThisCursorPos(&pos)) {
-    // prevent screen leave when cursor position is not available; if unable to get cursor position,
-    // screen will become inaccessible if the cursor leaves the screen.
-    LOG_DEBUG("unable to leave screen, cursor position not available");
+  // A client main thread on Default cannot reliably read the input desktop
+  // during UAC. Do not abort its leave or skip releasing held keys.
+  return MSWindowsCursorState::canLeave(m_isPrimary, [this] {
+    POINT pos{};
+    if (getThisCursorPos(&pos))
+      return true;
+    LOG_DEBUG("unable to leave primary screen, cursor position not available");
     return false;
-  }
-
-  return true;
+  });
 }
 
 void MSWindowsScreen::leave()

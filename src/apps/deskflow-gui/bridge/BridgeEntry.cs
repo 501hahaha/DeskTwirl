@@ -13,9 +13,9 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("DeskTwirl")]
 [assembly: AssemblyCompany("DeskTwirl contributors")]
 [assembly: AssemblyDescription("Windows 键鼠共享与文件互传")]
-[assembly: AssemblyVersion("1.7.0.0")]
-[assembly: AssemblyFileVersion("1.7.0.0")]
-[assembly: AssemblyInformationalVersion("1.7.0")]
+[assembly: AssemblyVersion("1.7.1.0")]
+[assembly: AssemblyFileVersion("1.7.1.0")]
+[assembly: AssemblyInformationalVersion("1.7.1")]
 
 // One interactive process. The main STA runs the upstream Qt UI. A second STA
 // owns the OLE drop targets, and never touches Qt objects or creates a tray.

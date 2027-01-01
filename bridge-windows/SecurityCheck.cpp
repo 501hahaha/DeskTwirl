@@ -10,6 +10,7 @@
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/DaemonIpcServer.h"
 #include "deskflow/languages/LanguageManager.h"
+#include "platform/MSWindowsCursorState.h"
 #include <QCoreApplication>
 #include <QLocalSocket>
 #include <QTimer>
@@ -25,6 +26,43 @@ int main(int argc, char **argv)
   arch.init();
   Log log;
   using namespace deskflow::core::ipc;
+  // A secondary on another desktop cannot veto an already-issued CLeave.
+  // Failed reads must keep the most recent valid position, without replaying
+  // it after a genuine leave, disconnect, display removal or relative move.
+  int probes=0;
+  auto unavailable=[&]{++probes;return false;};
+  CHECK(MSWindowsCursorState::canLeave(false,unavailable) && probes==0);
+  CHECK(!MSWindowsCursorState::canLeave(true,unavailable) && probes==1);
+  CHECK(MSWindowsCursorState::canLeave(true,[]{return true;}));
+  MSWindowsCursorState secondary(false),primary(true);
+  auto fallback=[&]{return secondary.fallback(-1920,0,3840,1080,{960,540});};
+  CHECK(!secondary.entered() && primary.entered());
+  for(int i=0;i<100;++i){
+    secondary.remember(-1240,321);
+    CHECK(fallback().x==960);
+    secondary.enter();
+    CHECK(fallback().x==-1240 && fallback().y==321);
+    CHECK(secondary.fallback(0,0,1920,1080,{960,540}).x==960);
+    secondary.leave();
+    CHECK(!secondary.entered() && fallback().x==960);
+    secondary.enter();
+    CHECK(fallback().x==960);
+    secondary.remember(1200,330);
+    secondary.invalidate();
+    CHECK(fallback().x==960);
+    secondary.remember(-1920,0);
+    CHECK(fallback().x==-1920);
+    secondary.remember(1920,0);
+    CHECK(fallback().x==960);
+    secondary.remember(100,1080);
+    CHECK(fallback().y==540);
+    secondary.remember(400,350);
+    secondary.reset();
+    CHECK(!secondary.entered() && fallback().x==960);
+  }
+  primary.remember(20,60);
+  CHECK(primary.fallback(0,0,1600,900,{800,450}).x==800);
+  std::puts("PASS Windows desktop cursor ownership, unreadable cursor, multi-monitor and reset");
   Clipboard clip;
   CHECK(clip.open(1));
   clip.empty();

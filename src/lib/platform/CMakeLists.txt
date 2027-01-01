@@ -32,6 +32,7 @@ if(WIN32)
     MSWindowsDebugOutputter.h
     MSWindowsDesks.cpp
     MSWindowsDesks.h
+    MSWindowsCursorState.h
     MSWindowsDropTarget.cpp
     MSWindowsDropTarget.h
     MSWindowsEventQueueBuffer.cpp

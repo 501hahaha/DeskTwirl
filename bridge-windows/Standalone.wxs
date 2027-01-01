@@ -2,10 +2,10 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:firewall="http://wixtoolset.org/schemas/v4/wxs/firewall"
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
-  <Package Name="DeskTwirl" Manufacturer="DeskTwirl contributors" Version="1.7.0"
+  <Package Name="DeskTwirl" Manufacturer="DeskTwirl contributors" Version="1.7.1"
            UpgradeCode="C7C8EA8E-8D72-4FD0-B245-0F31B90C4B18" Scope="perMachine"
            InstallerVersion="500" Language="1033" Compressed="yes">
-    <SummaryInformation Description="DeskTwirl 1.7.0 Windows service and keyboard/mouse core" />
+    <SummaryInformation Description="DeskTwirl 1.7.1 Windows service and keyboard/mouse core" />
     <Icon Id="DeskTwirl.ico" SourceFile="$(sys.SOURCEFILEDIR)..\src\apps\res\brand\DeskTwirl.ico" />
     <Property Id="ARPPRODUCTICON" Value="DeskTwirl.ico" />
     <MediaTemplate EmbedCab="yes" />
@@ -16,8 +16,8 @@
       <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Property="OTHER_DESKFLOW" OnlyDetect="yes" />
     </Upgrade>
     <Upgrade Id="C7C8EA8E-8D72-4FD0-B245-0F31B90C4B18">
-      <UpgradeVersion Minimum="0.0.0" Maximum="1.7.0" IncludeMaximum="yes" Property="OLDER_BRIDGE" />
-      <UpgradeVersion Minimum="1.7.0" IncludeMinimum="no" Property="NEWER_BRIDGE" OnlyDetect="yes" />
+      <UpgradeVersion Minimum="0.0.0" Maximum="1.7.1" IncludeMaximum="yes" Property="OLDER_BRIDGE" />
+      <UpgradeVersion Minimum="1.7.1" IncludeMinimum="no" Property="NEWER_BRIDGE" OnlyDetect="yes" />
     </Upgrade>
     <Launch Condition="Installed OR NOT NEWER_BRIDGE" Message="A newer DeskTwirl service is installed." />
     <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" />

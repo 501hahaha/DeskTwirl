@@ -5,7 +5,8 @@
 param(
     [Parameter(Mandatory)][string]$Build,
     [Parameter(Mandatory)][string]$Qt,
-    [Parameter(Mandatory)][string]$Ssl
+    [Parameter(Mandatory)][string]$Ssl,
+    [switch]$LargeFile
 )
 $ErrorActionPreference = 'Stop'
 $src = Join-Path (Split-Path $PSScriptRoot -Parent) 'src\apps\deskflow-gui\bridge'
@@ -29,6 +30,9 @@ try {
         @('DragMotionCheck','DragCheck','BRIDGE_ISOLATED_TEST')
     )) {
         $name,$entry,$flags = $test
+        if ($LargeFile -and $name -eq 'LocalTransferCheck') {
+            $flags += ',BRIDGE_LARGE_FILE_TEST'
+        }
         Copy-Item -LiteralPath "$src\DeskflowBridge.exe.config" -Destination "$qa\$name.exe.config"
         & $csc /nologo /codepage:65001 /utf8output /platform:x64 /target:exe /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll "/define:$flags" "/main:Pair.$entry" "/out:$qa\$name.exe" @sourceFiles "$PSScriptRoot\$name.cs"
         if ($LASTEXITCODE) { throw "Compilation failed for $name" }

@@ -18,6 +18,16 @@ cmake --build build --target DeskTwirl deskflow-server deskflow-client deskflow-
 
 带齐运行库后，可在单独的可写测试目录用 `.\DeskTwirl.exe --preview --light` 或 `.\DeskTwirl.exe --preview --dark` 检查品牌。预览将主窗口、关于页和托盘等图像写入程序目录，同名图像会被覆盖。预览使用示例设备名，分享任何截图前仍需检查路径和设置。
 
+### 可选的大文件续传回归
+
+在上述构建完成后，加上 `-LargeFile` 可验证跨过 4 GiB 的续传偏移量。临时目录所在磁盘需支持单文件超过 4 GiB，并预留 9 GiB 空间。
+
+```powershell
+.\bridge-windows\Test-Local.ps1 -Build .\build -Qt $Qt -Ssl $Ssl -LargeFile
+```
+
+测试会分块生成随机文件，在接收超过 4 GiB 后主动中断，重新连接时对照临时文件长度和补传字节数，最终校验长度与 SHA-256。默认模式下样本为 16 MiB。两项测试都使用独立管道和临时证书，不中断正在使用的键鼠连接。
+
 ## DeskTwirl 设置
 
 从“设置”菜单打开“DeskTwirl 设置”。左侧可切换“常规”“连接与安全”和“日志与服务”。切换页面会保留当前编辑，选择“保存设置”后应用。正在运行的键鼠核心可能重启。“重新生成证书”会立即执行，取消设置无法撤销这项操作。服务接管的选项由安装目录中的配置决定。

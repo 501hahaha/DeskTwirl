@@ -15,9 +15,9 @@ internal static partial class Pair {
             File.AppendAllText(path,DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")+" "+s+Environment.NewLine,Utf);
         }}catch{}
     }
-    static void Bg(Action a) {
+    static void Bg(Action a,ThreadPriority priority=ThreadPriority.Normal) {
         var t=new Thread(()=>{try{a();}catch(Exception e){Log("thread "+e.Message);}});
-        t.IsBackground=true;t.Start();
+        t.IsBackground=true;t.Priority=priority;t.Start();
     }
     static volatile string sessionAddress="";
     // A TCP session is only a UI hint. LanStream independently checks both pins.
@@ -201,7 +201,7 @@ internal static partial class Pair {
                 }finally{lanTransfer=null;}
                 Thread.Sleep(2200);
             }
-        });
+        },ThreadPriority.BelowNormal);
     }
     static void Complete(Flight f){
         if(!f.send) {

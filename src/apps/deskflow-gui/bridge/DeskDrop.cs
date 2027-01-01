@@ -55,7 +55,7 @@ internal static partial class Pair {
             Status("正在连接另一台电脑");
             timer.Interval=20;timer.Tick+=(s,e)=>Tick();timer.Start();
             InstallProgress();
-            Bg(RefreshStatus);Bg(PipeLoop);if(Peer)Bg(DataListener);
+            Bg(RefreshStatus);Bg(PipeLoop);if(Peer)Bg(DataListener,ThreadPriority.BelowNormal);
         }
         internal void InstallProgress(){
             ShowStatus=s=>Ui(()=>Status(s));

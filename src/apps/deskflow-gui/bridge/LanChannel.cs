@@ -116,6 +116,100 @@ internal static partial class Pair {
         return new NamedPipeServerStream(NameFor(role),PipeDirection.InOut,1,PipeTransmissionMode.Byte,
               PipeOptions.Asynchronous,131072,131072,acl);
     }
+    // A file connection alternates writes and reads, with explicit flushes at
+    // protocol boundaries. Merge TLS fragments *below* SslStream so reading a
+    // header and then its payload doesn't require two remote pipe round trips.
+    // No extra framing and no unbounded write queue: older peers see the same bytes.
+    sealed class DataPipeStream : Stream {
+        internal const int BulkSize = 60 * 1024;
+        internal const int ActiveSize = 28 * 1024;
+        const uint InteractiveMs = 500;
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct LastInput { internal uint size, tick; }
+        [DllImport("user32.dll")]
+        static extern bool GetLastInputInfo(ref LastInput input);
+
+        // Only query the time of the last input in this session. No key or
+        // position data is collected. Prefer small requests if the query fails.
+        static bool RecentInput(){
+            var input=new LastInput { size=8 };
+            return !GetLastInputInfo(ref input) ||
+                unchecked((uint)Environment.TickCount-input.tick)<InteractiveMs;
+        }
+
+        readonly Stream pipe;
+        readonly Func<bool> active;
+        readonly byte[] input=new byte[BulkSize], output=new byte[BulkSize];
+        int start, end, used;
+        internal bool Ready;
+
+        internal DataPipeStream(Stream pipe, Func<bool> interactive=null){
+            this.pipe=pipe;
+            active=interactive ?? RecentInput;
+        }
+        public override bool CanRead {get{return pipe.CanRead;}}
+        public override bool CanWrite {get{return pipe.CanWrite;}}
+        public override bool CanSeek {get{return false;}}
+        public override long Length {get{throw new NotSupportedException();}}
+        public override long Position {get{throw new NotSupportedException();} set{throw new NotSupportedException();}}
+        public override void SetLength(long length){throw new NotSupportedException();}
+        public override long Seek(long offset,SeekOrigin origin){throw new NotSupportedException();}
+
+        int Limit(){return active()?ActiveSize:BulkSize;}
+        static void Validate(byte[] data,int offset,int count){
+            if(data==null)throw new ArgumentNullException("data");
+            if(offset<0 || count<0 || offset>data.Length-count)throw new ArgumentOutOfRangeException();
+        }
+        void Drain(){
+            // Activity may start while a bulk block is partially filled.
+            for(int offset=0;offset<used;){
+                int n=Math.Min(used-offset,Limit());
+                pipe.Write(output,offset,n);
+                offset+=n;
+            }
+            used=0;
+        }
+        public override void Flush(){Drain();pipe.Flush();}
+        public override int Read(byte[] data,int offset,int count){
+            Validate(data,offset,count);
+            if(!Ready)return pipe.Read(data,offset,count);
+            if(count==0)return 0;
+            Drain();
+            if(start==end){
+                start=0;
+                end=pipe.Read(input,0,Limit());
+            }
+            int n=Math.Min(end-start,count);
+            System.Buffer.BlockCopy(input,start,data,offset,n);
+            start+=n;
+            return n;
+        }
+        public override void Write(byte[] data,int offset,int count){
+            Validate(data,offset,count);
+            if(!Ready){pipe.Write(data,offset,count);return;}
+            while(count>0){
+                int limit=Limit();
+                if(used>=limit)Drain();
+                int n=Math.Min(limit-used,count);
+                System.Buffer.BlockCopy(data,offset,output,used,n);
+                used+=n;offset+=n;count-=n;
+                if(used==limit)Drain();
+            }
+        }
+        protected override void Dispose(bool disposing){
+            // An abort must close a blocked pipe immediately, without sending
+            // any buffered tail. All successful protocol writes flush explicitly.
+            if(disposing)pipe.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+    internal static SslStream AuthenticateData(Stream pipe,bool server,X509Certificate2 own,string expected){
+        var data=new DataPipeStream(pipe);
+        var tls=Authenticate(data,server,own,expected);
+        data.Ready=true;
+        return tls;
+    }
     internal static SslStream LanStream(bool receive,string role){
         if (!Lan || receive != Peer) throw new AuthenticationException("未配置此电脑的文件传输。");
         var own=identity.Value;
@@ -129,7 +223,10 @@ internal static partial class Pair {
                 var p=new NamedPipeClientStream(profile.Client,NameFor(role),PipeDirection.InOut,PipeOptions.Asynchronous,TokenImpersonationLevel.Identification);
                 stream=p;p.Connect(3500);
             }
-            return Authenticate(stream,receive,own,receive?profile.ServerPin:profile.ClientPin);
+            // Handshakes and the full-duplex control connection stay unbuffered.
+            string expected=receive?profile.ServerPin:profile.ClientPin;
+            return role=="data" ? AuthenticateData(stream,receive,own,expected)
+                                : Authenticate(stream,receive,own,expected);
         }catch{if(stream!=null)stream.Dispose();throw;}
     }
 }

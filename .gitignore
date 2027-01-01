@@ -1,0 +1,107 @@
+# SPDX-FileCopyrightText: Copyright (C) 2024 Chris Rizzitello <sithlord48@gmail.com>
+# SPDX-FileCopyrightText: Copyright (C) 2011 Symless Ltd.
+# SPDX-FileCopyrightText: Copyright (C) 2010 Jason Axelson <BostonVaulter@gmail.com>
+# SPDX-License-Identifier: MIT
+
+# temp dirs created during build
+/build
+/dist
+/deps
+/tmp
+/vcpkg
+/vcpkg_installed
+/.cache
+/.venv
+aqtinstall.log
+Brewfile.lock.json
+
+# typical developer-created files
+deskflow-config.toml
+.vscode
+.DS_Store
+*.code-workspace
+.env*
+/scripts/*.egg-info
+/*.user
+*.ui.autosave
+
+#Generic linux files
+**/*.directory
+
+#CMake ignores
+CMakeLists.txt.user
+CMakeCache.txt
+CMakeUserPresets.json
+CMakeFiles/*
+
+# vscode folder
+/.vscode
+
+# scripts folder
+/scripts
+
+# Windows fork, 2027-01-01. Local identities, test runs and build outputs.
+*.pair
+*.ini
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.sddl
+*.pub
+*.ppk
+*.kdbx
+*.conf
+*.log
+*.dmp
+*.drop
+*.job
+*.lock
+*.bak
+*.tmp
+*.pdb
+*.dll
+*.exe
+*.msi
+*.msix
+*.wixpdb
+*.zip
+*.7z
+*.tar*
+sha256.csv
+known_hosts*
+id_rsa*
+id_ed25519*
+.ssh/
+private/
+local/
+State/
+Inbox/
+DragJobs/
+*.接收中/
+isolated/
+DeskflowBackups/
+BridgeBackup-*/
+bridge-check-*/
+drag-check-*.png
+drag-style-*.png
+
+# The five licensed originals live in src/apps/res/brand. Keep the rest local.
+/src/apps/res/brand/*
+!/src/apps/res/brand/DeskTwirl.svg
+!/src/apps/res/brand/DeskTwirl-Dark.svg
+!/src/apps/res/brand/DeskTwirl-Logo.svg
+!/src/apps/res/brand/DeskTwirl-Logo-Dark.svg
+!/src/apps/res/brand/DeskTwirl.ico
+**/DeskTwirl*.png
+**/DeskTwirl*.html
+*.obj
+*.user
+/preview.png
+/preferences.png
+/credits.png
+/about.png
+/tray.png

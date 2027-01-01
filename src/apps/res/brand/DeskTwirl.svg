@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="565 70 380 380" role="img" aria-labelledby="title">
+<title id="title">DeskTwirl</title>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path id="tail" stroke="#26395a" stroke-width="15" d="M841 319C861 315 871 302 875 281C878 264 886 253 904 255"/>
+  <path id="cat" stroke="#26395a" stroke-width="13.5" d="M610 394C605 374 609 352 626 335C631 308 641 279 654 279C667 279 681 294 692 310Q712 306 734 309C744 294 759 279 771 279C782 279 792 308 796 336C813 355 817 373 811 394"/>
+  <g id="screens" stroke="#00b9aa" stroke-width="17.5">
+    <path d="M699 174V135C699 114 715 98 736 98H886C907 98 924 114 924 135V296C924 318 909 335 887 335H841"/>
+    <path d="M619 404C600 404 584 386 584 366V212C584 191 601 174 622 174H802C824 174 841 191 841 212V366C841 387 824 404 801 404M671 404H749"/>
+  </g>
+  <g stroke="#26395a">
+    <path id="eyes" stroke-width="9.5" d="M657 357C664 341 686 341 694 357M730 357C738 341 758 341 767 357"/>
+    <g id="paws" stroke-width="11.5">
+      <ellipse cx="645" cy="401" rx="22" ry="24" transform="rotate(34 645 401)"/>
+      <ellipse cx="775" cy="401" rx="22" ry="24" transform="rotate(34 775 401)"/>
+    </g>
+  </g>
+</g>
+</svg>

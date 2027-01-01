@@ -1,0 +1,8 @@
+[Service]
+Role=client
+Computer=<LOCAL_COMPUTER_NAME>
+OperatorSid=<LOCAL_CONSOLE_USER_SID>
+Port=24800
+Privilege=desktop
+ServerIPv4=<SERVER_IPV4>
+SyncLanguage=false

@@ -1,0 +1,8 @@
+{
+  "dependencies": [
+    "qttranslations",
+    "qtsvg",
+    "gtest",
+    "openssl"
+  ]
+}

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:firewall="http://wixtoolset.org/schemas/v4/wxs/firewall"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="DeskTwirl" Manufacturer="DeskTwirl contributors" Version="1.4.3"
+           UpgradeCode="C7C8EA8E-8D72-4FD0-B245-0F31B90C4B18" Scope="perMachine"
+           InstallerVersion="500" Language="1033" Compressed="yes">
+    <SummaryInformation Description="DeskTwirl 1.4.3 Windows service and keyboard/mouse core" />
+    <Icon Id="DeskTwirl.ico" SourceFile="$(sys.SOURCEFILEDIR)..\src\apps\res\brand\DeskTwirl.ico" />
+    <Property Id="ARPPRODUCTICON" Value="DeskTwirl.ico" />
+    <MediaTemplate EmbedCab="yes" />
+    <Launch Condition="Installed OR (ComputerName ~= &quot;$(var.Machine)&quot;)" Message="This package is for the paired computer $(var.Machine) only." />
+    <Launch Condition="Installed OR (VersionNT64 AND OLD_DESKFLOW) OR (VersionNT64 AND NOT OTHER_DESKFLOW)" Message="An unexpected Deskflow release is installed." />
+    <Upgrade Id="027D1C8A-E7A5-4754-BB93-B2D45BFDBDC8">
+      <UpgradeVersion Minimum="1.21.2" IncludeMinimum="yes" Maximum="1.21.2" IncludeMaximum="yes" Property="OLD_DESKFLOW" />
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Property="OTHER_DESKFLOW" OnlyDetect="yes" />
+    </Upgrade>
+    <Upgrade Id="C7C8EA8E-8D72-4FD0-B245-0F31B90C4B18">
+      <UpgradeVersion Minimum="0.0.0" Maximum="1.4.3" IncludeMaximum="yes" Property="OLDER_BRIDGE" />
+      <UpgradeVersion Minimum="1.4.3" IncludeMinimum="no" Property="NEWER_BRIDGE" OnlyDetect="yes" />
+    </Upgrade>
+    <Launch Condition="Installed OR NOT NEWER_BRIDGE" Message="A newer DeskTwirl service is installed." />
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" />
+    <InstallExecuteSequence>
+      <RemoveExistingProducts After="InstallInitialize" />
+    </InstallExecuteSequence>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <!-- Keep the existing installation path for service upgrades. -->
+      <Directory Id="INSTALLFOLDER" Name="Deskflow Bridge">
+        <Component Id="BridgeDaemon" Guid="*" Bitness="always64">
+          <File Id="Daemon" Source="$(var.Payload)\deskflow-daemon.exe" KeyPath="yes" />
+          <ServiceInstall Id="InstallBridge" Name="Deskflow" DisplayName="DeskTwirl"
+                          Description="DeskTwirl keyboard and mouse sharing service" Type="ownProcess" Start="auto" ErrorControl="normal">
+            <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart"
+               ThirdFailureActionType="none" RestartServiceDelayInSeconds="1" ResetPeriodInDays="1" />
+          </ServiceInstall>
+          <ServiceControl Id="ControlBridge" Name="Deskflow" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+        </Component>
+        <Component Id="BridgeServer" Guid="*" Bitness="always64">
+          <File Id="Server" Source="$(var.Payload)\deskflow-server.exe" KeyPath="yes">
+            <?if $(var.Role) = server ?>
+            <firewall:FirewallException Id="AllowBridgeServer" Name="DeskTwirl Server" Scope="localSubnet" />
+            <?endif?>
+          </File>
+        </Component>
+        <Component Id="BridgeClient" Guid="*" Bitness="always64">
+          <File Source="$(var.Payload)\deskflow-client.exe" KeyPath="yes" />
+        </Component>
+        <Component Id="BridgePolicy" Guid="*" Bitness="always64">
+          <File Source="$(var.Profile)" Name="BridgeService.ini" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <ComponentGroup Id="Runtime" Directory="INSTALLFOLDER">
+      <Component><File Source="$(var.Payload)\Qt6Core.dll" /></Component>
+      <Component><File Source="$(var.Payload)\Qt6Network.dll" /></Component>
+      <Component><File Source="$(var.Payload)\libssl-3-x64.dll" /></Component>
+      <Component><File Source="$(var.Payload)\libcrypto-3-x64.dll" /></Component>
+      <Component><File Source="$(var.Payload)\LICENSE" /></Component>
+      <Component><File Source="$(var.Payload)\LICENSE_EXCEPTION" /></Component>
+      <Component><File Source="$(var.Payload)\OpenSSL-LICENSE.txt" /></Component>
+    </ComponentGroup>
+    <Feature Id="Bridge" Title="DeskTwirl" Level="1">
+      <ComponentRef Id="BridgeDaemon" />
+      <ComponentRef Id="BridgeServer" />
+      <ComponentRef Id="BridgeClient" />
+      <ComponentRef Id="BridgePolicy" />
+      <ComponentGroupRef Id="Runtime" />
+    </Feature>
+  </Package>
+</Wix>

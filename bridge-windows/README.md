@@ -1,6 +1,6 @@
 # DeskTwirl · Windows x64 构建与本地配置
 
-DeskTwirl 由 Windows 用户界面、文件代理和 Deskflow 键鼠核心组成。服务模式另需配置受保护的服务。此预览提供源码与配置格式，未提供一键配对或通用安装器。
+DeskTwirl 包含 Windows 桌面界面、键鼠共享核心和文件传输代理。服务模式另需管理员配置后台服务。当前版本提供源码与配置示例，尚未提供一键配对或通用安装器。
 
 ## 从源码构建
 
@@ -26,7 +26,7 @@ cmake --build build --target DeskTwirl deskflow-server deskflow-client deskflow-
 
 ## 配对与使用
 
-1. 在可信局域网内先配置 Deskflow 键鼠主机和客户端，核对两端证书。桌面布局按主机在左、客户端在右设置。服务运行模式的额外条件见下文。
+1. 在可信局域网内先配置 DeskTwirl 的键鼠主机和客户端，核对两端证书。桌面布局按主机在左、客户端在右设置。服务运行模式的额外条件见下文。
 2. 文件通道要求主机可按 Windows 权限访问客户端上该登录账户的命名管道。只使用现有且经过授权的访问权限。无需开放整个磁盘。不能使用 Windows 命名管道时，文件通道不会建立。
 3. 参照 [lan.pair.example](examples/lan.pair.example) 在两端程序目录各自创建 `lan.pair`，四行依次是主机名、客户端名、主机证书指纹、客户端证书指纹。两端顺序相同，主机名使用 Windows 计算机名。指纹为证书 DER 内容的 SHA-256，64 位十六进制字符，不含冒号。可在各自电脑使用 `openssl x509 -in <本机证书路径> -noout -fingerprint -sha256` 查看，只抄录指纹值并去掉分隔符。请勿传送 PEM 文件。
 4. 两端重启界面，核对设备与文件连接。缺少配对、格式错误或本机不在配对中时，文件代理不启动。证书过期或指纹不一致时不能完成认证。先用非敏感的小文件试发，再决定是否在两端打开“文件复制粘贴”。
@@ -37,7 +37,7 @@ cmake --build build --target DeskTwirl deskflow-server deskflow-client deskflow-
 ## 服务模式与本地打包
 
 - 服务从安装目录读取 `BridgeService.ini`。示例见 [BridgeService.ini.example](examples/BridgeService.ini.example)。管理员需按本机设置 `Computer` 和本地控制台用户的 `OperatorSid`。角色为 `server` 或 `client`。客户端另填 `ServerIPv4`。默认建议 `Privilege=desktop`。仅当业务明确需要且已评估额外权限时考虑 `system`。模板中的占位符故意无法通过校验。
-- 核心可执行文件和服务配置需在管理员控制的安装目录内。服务使用 `%ProgramData%\Deskflow\tls\deskflow.pem`，主机还需要 `%ProgramData%\Deskflow\deskflow-server.conf`。已有上游服务无法通过单独替换用户界面获得本分支的服务修改。
+- 核心可执行文件和服务配置需在管理员控制的安装目录内。服务使用 `%ProgramData%\Deskflow\tls\deskflow.pem`，主机还需要 `%ProgramData%\Deskflow\deskflow-server.conf`。升级时请同时更新后台服务和桌面程序，仅替换界面不会更新服务组件。
 - [Package.ps1](Package.ps1) 仅生成本地运行目录与 ZIP，按固定文件清单取文件，不接受配对参数。使用 PowerShell 7，传入 `-Build`、`-Qt`、`-Ssl`、`-Output` 和 `-Zip`。脚本预期 OpenSSL 许可位于 `$Ssl` 上一级的 `info\licenses\LICENSE.txt`。未自动完成 Qt 等依赖的再分发审查。
 - [BuildStandalone.ps1](BuildStandalone.ps1) 和 [Standalone.wxs](Standalone.wxs) 是私有部署工具，需 WiX 5 及 Firewall、Util 扩展和显式 `-PrivateDeployment`。生成的 MSI 内含机器名、账户 SID 和服务配置，安装时可能移除匹配的旧安装并改动服务及防火墙。**不要公开分发该 MSI 或其构建目录。** [ProtectIdentity.ps1](ProtectIdentity.ps1) 会修改已安装证书的权限，请单独审查。
 - `Test-Local.ps1` 不运行上述部署工具。`ChannelCheck.cs`、`ServiceCheck.cpp` 与双机集成检查另需本地身份或服务，未纳入默认复测。双机拖放测试可用 `PrepareDragCheck.ps1` 准备同一测试程序，在各自隔离目录自行放入私有配对文件。不要把配对文件放回源码树。
